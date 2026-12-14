@@ -8,8 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
-from requests.cookies import RequestsCookieJar
 from dotenv import load_dotenv
+from requests.cookies import RequestsCookieJar
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
