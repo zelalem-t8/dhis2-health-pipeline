@@ -1,0 +1,62 @@
+name: dhis2
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: dhis2-postgres
+    network_mode: host
+    environment:
+      POSTGRES_PASSWORD: ${PG_SUPERUSER_PASSWORD}
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1", "-c", "shared_buffers=256MB"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+
+  superset:
+    build:
+      context: ../../../superset
+    image: dhis2-mch-superset:6.1.0
+    container_name: dhis2-mch-superset
+    network_mode: host
+    env_file: ../../../.env
+    environment:
+      SUPERSET_CONFIG_PATH: /app/superset_config.py
+      SUPERSET_BIND_ADDRESS: 127.0.0.1
+      SUPERSET_BEHIND_HTTPS_PROXY: "true"
+    volumes:
+      - ../../../superset/superset_config.py:/app/superset_config.py:ro
+      - ../../../superset/grant_public_access.py:/app/grant_public_access.py:ro
+      - superset_home:/app/superset_home
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        superset db upgrade
+        superset fab create-admin --username "$$SUPERSET_ADMIN_USER" --password "$$SUPERSET_ADMIN_PASSWORD" --firstname Admin --lastname User --email admin@example.com || echo "Admin user already exists"
+        superset init
+        exec /usr/bin/run-server.sh
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    container_name: dhis2-caddy
+    network_mode: host
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+      SUPERSET_PORT: ${SUPERSET_PORT}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  superset_home:
+  caddy_data:
+  caddy_config:

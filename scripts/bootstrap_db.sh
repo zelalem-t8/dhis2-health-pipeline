@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; source .env; set +a
 
-if [[ -n "${PGADMIN_URL:-}" ]]; then
-  ADMIN_PSQL=(psql -v ON_ERROR_STOP=1 -X -q "$PGADMIN_URL")
+if [[ -n "${PGADMIN_USER:-}" ]]; then
+  ADMIN_PSQL=(env PGUSER="$PGADMIN_USER" PGPASSWORD="${PGADMIN_PASSWORD:-}" psql -v ON_ERROR_STOP=1 -X -q -h "${PGHOST:-localhost}" -p "${PGPORT:-5432}")
 else
   ADMIN_PSQL=(env -u PGHOST psql -v ON_ERROR_STOP=1 -X -q)
 fi

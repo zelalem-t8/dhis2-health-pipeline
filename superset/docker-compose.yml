@@ -11,6 +11,7 @@ services:
       SUPERSET_BIND_ADDRESS: 127.0.0.1
     volumes:
       - ./superset_config.py:/app/superset_config.py:ro
+      - ./grant_public_access.py:/app/grant_public_access.py:ro
       - superset_home:/app/superset_home
     command:
       - bash

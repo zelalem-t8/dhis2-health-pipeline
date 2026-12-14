@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the DHIS2 health pipeline every night
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

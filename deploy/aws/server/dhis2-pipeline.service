@@ -1,0 +1,12 @@
+[Unit]
+Description=DHIS2 health pipeline: extract, load, dbt build
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dhis2
+WorkingDirectory=/opt/dhis2/app
+Environment=HOME=/var/lib/dhis2
+ExecStart=/usr/bin/make pipeline
+TimeoutStartSec=3600

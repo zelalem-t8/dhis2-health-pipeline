@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP=/opt/dhis2/app
+source /etc/dhis2-health.env
+cd "$APP"
+
+log() { echo "[dhis2-install] $*"; }
+
+write_env() {
+  local tmp
+  tmp=$(mktemp)
+  aws ssm get-parameters-by-path --region "$AWS_REGION" --path "$PARAM_PREFIX/" --with-decryption \
+    --query 'Parameters[*].[Name,Value]' --output text \
+    | while IFS=$'\t' read -r name value; do echo "${name##*/}=$value"; done > "$tmp"
+  {
+    cat "$tmp"
+    echo "PGHOST=localhost"
+    echo "PGADMIN_USER=postgres"
+    echo "PGADMIN_PASSWORD=$(grep '^PG_SUPERUSER_PASSWORD=' "$tmp" | cut -d= -f2-)"
+    echo "SITE_ADDRESS=$SITE_ADDRESS"
+    grep -v -E '^(#|$)' .env.example
+  } | awk -F= '!seen[$1]++' > .env
+  rm -f "$tmp"
+  chmod 600 .env
+  chown dhis2:dhis2 .env
+}
+
+wait_for() {
+  local what=$1; shift
+  for _ in $(seq 1 120); do
+    if "$@" >/dev/null 2>&1; then return 0; fi
+    sleep 5
+  done
+  log "timed out waiting for $what"
+  return 1
+}
+
+log "writing .env from SSM Parameter Store"
+write_env
+
+log "starting PostgreSQL, Superset and Caddy"
+docker compose -f deploy/aws/server/compose.yml --env-file .env up -d --build
+
+wait_for "PostgreSQL" docker exec dhis2-postgres pg_isready -h 127.0.0.1 -U postgres
+
+log "creating database and roles"
+./scripts/bootstrap_db.sh
+
+log "installing Python dependencies and running the pipeline"
+sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && uv sync --frozen && make pipeline'
+
+wait_for "Superset" curl -fsS http://127.0.0.1:8089/health
+
+log "building the dashboard and opening it to the public role"
+sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && make dashboard'
+docker exec dhis2-mch-superset python /app/grant_public_access.py
+
+log "scheduling the nightly pipeline"
+install -m 644 deploy/aws/server/dhis2-pipeline.service /etc/systemd/system/dhis2-pipeline.service
+install -m 644 deploy/aws/server/dhis2-pipeline.timer /etc/systemd/system/dhis2-pipeline.timer
+systemctl daemon-reload
+systemctl enable --now dhis2-pipeline.timer
+
+log "done: https://$SITE_ADDRESS/superset/dashboard/dhis2-health/"

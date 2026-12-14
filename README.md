@@ -99,6 +99,10 @@ Other targets: `make test` (unit tests), `make lint`, `make freshness` (dbt sour
 
 The dashboard is defined in code ([superset/bootstrap_dashboard.py](superset/bootstrap_dashboard.py)). Re-running it updates every chart in place and removes charts that are no longer defined.
 
+## Deploy to AWS
+
+[deploy/aws](deploy/aws) deploys the whole stack to one EC2 server in Cape Town with Terraform: PostgreSQL, Superset with a public read-only dashboard over HTTPS, and the nightly pipeline as a systemd timer. Secrets live in SSM Parameter Store, there is no SSH port, and the volume is snapshotted daily. `./deploy.sh` creates it, and `terraform destroy` removes it.
+
 ## Scheduling and CI
 
 [orchestration/airflow/dags/dhis2_mch_pipeline.py](orchestration/airflow/dags/dhis2_mch_pipeline.py) runs the pipeline nightly: extract → `dbt build` → source freshness, with retries.
@@ -112,7 +116,8 @@ config/pipeline.yml          what to extract
 etl/                         extract, load, migrate, run audit (python -m etl)
 sql/migrations/              raw and meta schema DDL
 dbt/                         staging, intermediate and marts models, seeds, tests, thresholds
-superset/                    Docker setup and dashboard-as-code
+superset/                    Docker setup, dashboard-as-code, public read-only role
+deploy/aws/                  Terraform, server stack and deploy script for AWS
 orchestration/airflow/       nightly DAG
 scripts/bootstrap_db.sh      database and roles
 tests/                       unit tests (no network or database needed)

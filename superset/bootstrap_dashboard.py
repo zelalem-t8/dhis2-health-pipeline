@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,14 +26,20 @@ OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
 class Superset:
     def __init__(self) -> None:
+        """Log in with a browser-style session, so Superset records a real user on new objects."""
         self.s = requests.Session()
-        r = self.s.post(f"{BASE}/api/v1/security/login", json={
+        page = self.s.get(f"{BASE}/login/", timeout=30)
+        page.raise_for_status()
+        token = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', page.text)
+        if not token:
+            raise RuntimeError("CSRF token not found on the Superset login page")
+        r = self.s.post(f"{BASE}/login/", data={
             "username": os.environ["SUPERSET_ADMIN_USER"],
             "password": os.environ["SUPERSET_ADMIN_PASSWORD"],
-            "provider": "db", "refresh": True,
-        }, timeout=30)
-        r.raise_for_status()
-        self.s.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
+            "csrf_token": token.group(1),
+        }, timeout=30, allow_redirects=False)
+        if r.status_code not in (200, 302) or "/login" in r.headers.get("Location", ""):
+            raise RuntimeError("Superset login failed: check SUPERSET_ADMIN_USER and SUPERSET_ADMIN_PASSWORD")
         csrf = self.s.get(f"{BASE}/api/v1/security/csrf_token/", timeout=30)
         csrf.raise_for_status()
         self.s.headers.update({"X-CSRFToken": csrf.json()["result"], "Referer": BASE})
