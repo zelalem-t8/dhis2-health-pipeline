@@ -15,3 +15,6 @@ deploy/aws/build/
 deploy/aws/terraform/.terraform/
 deploy/aws/terraform/*.tfstate*
 deploy/aws/terraform/*.tfvars
+
+# deploy packaging output
+deploy/*/build/
