@@ -28,6 +28,20 @@ secrets_on_host() {
   cat "$file"
 }
 
+memory_profile() {
+  local mem_mb
+  mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+  if (( mem_mb < 2048 )); then
+    echo "PG_SHARED_BUFFERS=64MB"
+    echo "SERVER_THREADS_AMOUNT=4"
+    echo "GUNICORN_TIMEOUT=180"
+  else
+    echo "PG_SHARED_BUFFERS=256MB"
+    echo "SERVER_THREADS_AMOUNT=20"
+    echo "GUNICORN_TIMEOUT=120"
+  fi
+}
+
 write_env() {
   local tmp
   tmp=$(mktemp)
@@ -42,6 +56,7 @@ write_env() {
     echo "PGADMIN_USER=postgres"
     echo "PGADMIN_PASSWORD=$(grep '^PG_SUPERUSER_PASSWORD=' "$tmp" | cut -d= -f2-)"
     echo "SITE_ADDRESS=$SITE_ADDRESS"
+    memory_profile
     grep -v -E '^(#|$)' .env.example
   } | awk -F= '!seen[$1]++' > .env
   rm -f "$tmp"

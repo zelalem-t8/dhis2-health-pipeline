@@ -7,7 +7,7 @@ services:
     network_mode: host
     environment:
       POSTGRES_PASSWORD: ${PG_SUPERUSER_PASSWORD}
-    command: ["postgres", "-c", "listen_addresses=127.0.0.1", "-c", "shared_buffers=256MB"]
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1", "-c", "shared_buffers=${PG_SHARED_BUFFERS:-256MB}"]
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

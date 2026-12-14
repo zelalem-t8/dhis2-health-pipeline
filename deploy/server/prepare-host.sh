@@ -16,9 +16,12 @@ if ! command -v uv >/dev/null || [[ "$(uv --version | awk '{print $2}')" != "$UV
   curl -LsSf "https://astral.sh/uv/$UV_VERSION/install.sh" | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 INSTALLER_NO_MODIFY_PATH=1 sh
 fi
 
+mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+swap_gb=2
+if (( mem_mb < 2048 )); then swap_gb=4; fi
 if [[ ! -f /swapfile ]]; then
-  log "adding 2 GB swap"
-  fallocate -l 2G /swapfile
+  log "adding $swap_gb GB swap (memory: $mem_mb MB)"
+  fallocate -l "${swap_gb}G" /swapfile
   chmod 600 /swapfile
   mkswap /swapfile >/dev/null
   if swapon /swapfile; then
