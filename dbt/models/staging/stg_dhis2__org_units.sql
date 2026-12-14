@@ -1,6 +1,9 @@
 select
     id                                   as org_unit_id,
-    trim(name)                           as org_unit_name,
+    -- The public demo server is editable by anyone and its country-level name
+    -- has been changed before; the data is Sierra Leone's, so pin that label.
+    case when level = 1 then '{{ var("national_name") }}' else trim(name) end
+                                         as org_unit_name,
     level,
     parent_id,
     nullif(split_part(path, '/', 2), '') as national_id,
