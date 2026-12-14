@@ -1,0 +1,43 @@
+# Pipeline configuration: what to extract from DHIS2.
+# Every extract is declared here; the ETL code has no hard-coded IDs.
+# IDs below are from the DHIS2 public demo database (Sierra Leone).
+
+source:
+  name: dhis2_demo
+  # Overridden by DHIS2_BASE_URL in .env
+  base_url: https://play.im.dhis2.org/stable-2-43-3
+  page_size: 500
+  timeout_seconds: 120
+  max_retries: 4
+
+window:
+  # Analytics are re-extracted for a rolling window, so late reports
+  # and corrections are picked up on the next run.
+  relative_period: LAST_12_MONTHS
+
+org_unit_levels: [1, 2, 3, 4]   # national, district, chiefdom, facility
+
+# Organisation-unit levels that analytics are aggregated to.
+analytics_levels: [1, 2, 3]
+
+indicators:
+  - { id: Uvn6LCg7dVU, code: anc1_coverage,       group: maternal }
+  - { id: OdiHJayrsKo, code: anc2_coverage,       group: maternal }
+  - { id: sB79w2hiLp8, code: anc3_coverage,       group: maternal }
+  - { id: ReUHfIn0pTQ, code: anc1_3_dropout,      group: maternal }
+  - { id: elTqMUTRgdk, code: skilled_birth_att,   group: maternal }
+  - { id: n0GE1ISYrdM, code: phu_delivery_rate,   group: maternal }
+  - { id: tUIlpyeeX9N, code: penta3_coverage,     group: immunization }
+  - { id: EdN7qlmI5FS, code: penta1_3_dropout,    group: immunization }
+  - { id: FbKK4ofIv5R, code: measles_coverage,    group: immunization }
+
+data_sets:
+  - { id: QX4ZTUbOt3a, code: reproductive_health }
+  - { id: BfMAe6Itzgt, code: child_health }
+
+outliers:
+  data_set: QX4ZTUbOt3a
+  algorithm: MOD_Z_SCORE
+  threshold: 3.0
+  # DHIS2 caps results per request, so outliers are fetched per district.
+  max_results_per_request: 500

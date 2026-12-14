@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: dim_org_unit
+    description: Organisation units with level name and district / chiefdom names.
+    columns:
+      - name: org_unit_id
+        data_tests: [unique, not_null]
+      - name: level_name
+        data_tests:
+          - accepted_values: { arguments: { values: [National, District, Chiefdom, Facility] } }
+
+  - name: dim_indicator
+    columns:
+      - name: indicator_code
+        data_tests: [unique, not_null]
+
+  - name: fct_indicator_monthly
+    description: Monthly indicator values with the matching reporting rate.
+    data_tests:
+      - unique_combination: { arguments: { columns: [indicator_code, org_unit_id, month] } }
+    columns:
+      - name: org_unit_id
+        data_tests:
+          - relationships: { arguments: { to: ref('dim_org_unit'), field: org_unit_id } }
+
+  - name: fct_reporting_monthly
+    data_tests:
+      - unique_combination: { arguments: { columns: [data_set_code, org_unit_id, month] } }
+
+  - name: fct_outliers
+    description: Facility values flagged by DHIS2 outlier detection (modified z-score).
+    columns:
+      - name: z_score
+        data_tests: [not_null]
+
+  - name: mart_district_scorecard
+    description: One row per district with 12-month indicator values and completeness.
+    columns:
+      - name: org_unit_id
+        data_tests: [unique, not_null]
+      - name: anc3_coverage
+        data_tests: [not_null]
+      - name: reporting_rate
+        data_tests:
+          - not_null
+          - value_between: { arguments: { min_value: 0, max_value: 100 } }
+
+  - name: mart_national_kpis
+    columns:
+      - name: indicator_code
+        data_tests: [unique, not_null]
+
+  - name: mart_data_quality_flags
+    description: One row per data-quality problem. Thresholds are dbt vars in dbt_project.yml.
+    columns:
+      - name: check_name
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [late_reporting, low_completeness, coverage_over_100, outlier_values]
+      - name: severity
+        data_tests:
+          - accepted_values: { arguments: { values: [warning, critical] } }

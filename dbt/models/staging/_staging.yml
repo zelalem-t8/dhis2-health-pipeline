@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: stg_dhis2__org_units
+    description: Organisation units with national, district and chiefdom ancestors.
+    columns:
+      - name: org_unit_id
+        data_tests: [unique, not_null]
+      - name: level
+        data_tests:
+          - not_null
+          - accepted_values: { arguments: { values: [1, 2, 3, 4] } }
+
+  - name: stg_dhis2__indicators
+    columns:
+      - name: indicator_id
+        data_tests: [unique, not_null]
+      - name: indicator_code
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__data_sets
+    columns:
+      - name: data_set_id
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__indicator_values
+    data_tests:
+      - unique_combination: { arguments: { columns: [indicator_id, org_unit_id, period] } }
+    columns:
+      - name: month
+        data_tests: [not_null]
+      - name: org_unit_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_dhis2__org_units'), field: org_unit_id } }
+      - name: indicator_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_dhis2__indicators'), field: indicator_id } }
+
+  - name: stg_dhis2__reporting_rates
+    data_tests:
+      - unique_combination: { arguments: { columns: [data_set_id, org_unit_id, period] } }
+    columns:
+      - name: reporting_rate
+        data_tests:
+          # Actual reports can exceed expected reports in DHIS2, so this only warns.
+          - value_between:
+              arguments: { min_value: 0, max_value: 100 }
+              config: { severity: warn }
+
+  - name: stg_dhis2__outliers
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [data_element_id, org_unit_id, period, category_option_combo_id, attribute_option_combo_id]

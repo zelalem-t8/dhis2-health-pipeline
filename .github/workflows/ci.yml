@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+
+  dbt:
+    # Runs the full pipeline against a throwaway PostgreSQL and the public DHIS2 demo.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: dhis2_etl
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: dhis2_mch
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dhis2_etl" --health-interval 5s --health-retries 10
+    env:
+      DHIS2_BASE_URL: https://play.im.dhis2.org/stable-2-43-3
+      DHIS2_USERNAME: admin
+      DHIS2_PASSWORD: district
+      PGHOST: localhost
+      PGPORT: "5432"
+      WAREHOUSE_DB: dhis2_mch
+      ETL_DB_USER: dhis2_etl
+      ETL_DB_PASSWORD: ci-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run python -m etl migrate
+      - run: uv run python -m etl run
+      - name: dbt build
+        working-directory: dbt
+        run: uv run --project .. dbt build --profiles-dir .

@@ -1,0 +1,30 @@
+# Superset on port ${SUPERSET_PORT} (default 8089), reading the local PostgreSQL warehouse.
+# Host networking lets the container reach PostgreSQL on localhost without
+# changing listen_addresses or pg_hba.conf.
+services:
+  superset:
+    build:
+      context: .
+    image: dhis2-mch-superset:6.1.0
+    container_name: dhis2-mch-superset
+    network_mode: host
+    env_file: ../.env
+    environment:
+      SUPERSET_CONFIG_PATH: /app/superset_config.py
+      SUPERSET_BIND_ADDRESS: 127.0.0.1
+    volumes:
+      - ./superset_config.py:/app/superset_config.py:ro
+      - superset_home:/app/superset_home
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        superset db upgrade
+        superset fab create-admin --username "$$SUPERSET_ADMIN_USER" --password "$$SUPERSET_ADMIN_PASSWORD" --firstname Admin --lastname User --email admin@example.com || echo "Admin user already exists"
+        superset init
+        exec /usr/bin/run-server.sh
+    restart: unless-stopped
+
+volumes:
+  superset_home:

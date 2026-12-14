@@ -1,0 +1,42 @@
+# Common tasks. Run `make help` for the list.
+SHELL := /bin/bash
+DBT := set -a && source .env && set +a && cd dbt && uv run --project .. dbt
+
+.PHONY: help setup db migrate extract transform freshness test pipeline superset dashboard lint check
+
+help:  ## show this help
+	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
+
+setup:  ## install Python dependencies
+	uv sync
+
+db:  ## create database and roles on local PostgreSQL (superuser, once)
+	./scripts/bootstrap_db.sh
+
+migrate:  ## create or upgrade raw and meta schemas
+	uv run python -m etl migrate
+
+extract:  ## extract from DHIS2 into raw tables
+	uv run python -m etl run
+
+transform:  ## build dbt models and run data tests
+	$(DBT) build --profiles-dir .
+
+freshness:  ## check that raw data is recent
+	$(DBT) source freshness --profiles-dir .
+
+pipeline: migrate extract transform  ## full run: migrate, extract, transform
+
+superset:  ## start Superset on SUPERSET_PORT (default 8089)
+	docker compose -f superset/docker-compose.yml up -d --build
+
+dashboard:  ## create or update the Superset dashboard
+	uv run python superset/bootstrap_dashboard.py
+
+test:  ## unit tests
+	uv run pytest -q
+
+lint:  ## lint Python code
+	uv run ruff check .
+
+check: lint test  ## lint and unit tests

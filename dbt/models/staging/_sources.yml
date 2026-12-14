@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: dhis2
+    schema: raw
+    description: Raw extracts from the DHIS2 Web API, loaded by the Python ETL (etl/).
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: { count: 26, period: hour }
+      error_after: { count: 50, period: hour }
+    tables:
+      - name: dhis2_org_units
+      - name: dhis2_indicators
+      - name: dhis2_data_sets
+      - name: dhis2_indicator_values
+      - name: dhis2_indicator_values_rolling
+      - name: dhis2_reporting_rates
+      - name: dhis2_reporting_rates_rolling
+      - name: dhis2_outliers

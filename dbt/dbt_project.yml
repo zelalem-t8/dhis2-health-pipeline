@@ -1,0 +1,31 @@
+name: dhis2_mch
+version: "1.0.0"
+config-version: 2
+profile: dhis2_mch
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+# Data-quality thresholds live here, not in SQL, so they are reviewed in one place.
+vars:
+  late_reporting_threshold: 75       # national monthly reporting rate, %
+  low_completeness_threshold: 70     # district 12-month reporting rate, %
+  coverage_ceiling: 100              # coverage above this points to a denominator problem
+  outlier_z_threshold: 3
+  quality_data_set: reproductive_health
+
+models:
+  dhis2_mch:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  dhis2_mch:
+    +schema: staging
