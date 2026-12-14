@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.cookiejar
 import json
 import os
 import re
@@ -24,10 +25,22 @@ NATIONAL = "Sierra Leone"
 OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
 
+class _LocalCookiePolicy(http.cookiejar.DefaultCookiePolicy):
+    """Send HTTPS-only cookies over this script's local plain-HTTP connection.
+
+    Behind the public proxy Superset marks its session cookie Secure; the script
+    talks to Superset directly on 127.0.0.1, where that flag would drop the cookie.
+    """
+
+    def return_ok_secure(self, cookie, request):  # noqa: ARG002
+        return True
+
+
 class Superset:
     def __init__(self) -> None:
         """Log in with a browser-style session, so Superset records a real user on new objects."""
         self.s = requests.Session()
+        self.s.cookies.set_policy(_LocalCookiePolicy())
         page = self.s.get(f"{BASE}/login/", timeout=30)
         page.raise_for_status()
         token = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', page.text)
