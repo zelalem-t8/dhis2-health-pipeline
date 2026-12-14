@@ -15,7 +15,7 @@ terraform -chdir=terraform init -input=false
 terraform -chdir=terraform apply "$@"
 
 if [[ "${UPDATE:-}" == "1" ]]; then
-  region=$(terraform -chdir=terraform output -raw instance_id >/dev/null && terraform -chdir=terraform console <<<'var.region' | tr -d '"')
+  region=$(terraform -chdir=terraform output -raw region)
   instance=$(terraform -chdir=terraform output -raw instance_id)
   echo "Redeploying release on $instance"
   aws ssm send-command --region "$region" --instance-ids "$instance" \
