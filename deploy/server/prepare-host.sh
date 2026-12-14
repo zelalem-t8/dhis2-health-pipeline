@@ -4,7 +4,7 @@ set -euo pipefail
 UV_VERSION=0.12.1
 export DEBIAN_FRONTEND=noninteractive
 
-log() { echo "[dhis2-prepare] $*"; }
+log() { echo "[dhis2-prepare] $*" >&2; }
 
 log "installing packages"
 apt-get update -y

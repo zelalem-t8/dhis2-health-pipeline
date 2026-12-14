@@ -5,7 +5,7 @@ APP=/opt/dhis2/app
 source /etc/dhis2-health.env
 cd "$APP"
 
-log() { echo "[dhis2-install] $*"; }
+log() { echo "[dhis2-install] $*" >&2; }
 
 secrets_from_ssm() {
   aws ssm get-parameters-by-path --region "$AWS_REGION" --path "$PARAM_PREFIX/" --with-decryption \
