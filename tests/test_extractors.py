@@ -5,12 +5,15 @@ import responses
 
 from etl.dhis2_client import Dhis2Client, Dhis2Error
 from etl.extractors import (
+    Catalog,
+    chunks,
     fetch_indicator_values,
     fetch_reporting_rates,
     last_n_months,
     parse_analytics,
+    rolling_window_periods,
 )
-from etl.settings import DbSettings, Dhis2Settings, Settings
+from etl.settings import DbSettings, Dhis2Settings, Scope, Settings
 
 BASE = "https://dhis2.example.org"
 
@@ -20,12 +23,21 @@ def settings():
     return Settings(
         dhis2=Dhis2Settings(BASE, "u", "p", max_retries=1),
         db=DbSettings("localhost", 5432, "db", "u", "p"),
-        relative_period="LAST_12_MONTHS",
-        org_unit_levels=[1, 2],
-        analytics_levels=[1, 2],
-        indicators=[{"id": "IND1", "code": "anc3_coverage", "group": "maternal"}],
-        data_sets=[{"id": "DS1", "code": "reproductive_health"}],
+        months=12,
+        scope=Scope(exclude_indicators=["JUNK"]),
+        levels={"indicators": [1, 2], "reporting_rates": [1, 2], "data_elements": [1]},
+        batching={"indicators_per_request": 2, "data_sets_per_request": 2, "data_elements_per_request": 2},
     )
+
+
+def _catalog_metadata():
+    responses.get(f"{BASE}/api/indicators", json={"indicators": [{"id": "IND1"}, {"id": "JUNK"}]})
+    responses.get(f"{BASE}/api/dataSets", json={"dataSets": [
+        {"id": "DS1", "periodType": "Monthly", "dataSetElements": [
+            {"dataElement": {"id": "DE1", "valueType": "NUMBER", "domainType": "AGGREGATE"}},
+            {"dataElement": {"id": "DE2", "valueType": "TEXT", "domainType": "AGGREGATE"}}]},
+        {"id": "DS2", "periodType": "Yearly", "dataSetElements": []},
+    ]})
 
 
 def test_last_n_months_crosses_year_boundary():
@@ -42,8 +54,28 @@ def test_parse_analytics_maps_headers_to_rows():
     assert parse_analytics(body) == [{"dx": "a", "value": "1.5"}]
 
 
+def test_rolling_windows_are_consecutive_12_month_blocks():
+    w = rolling_window_periods(["current_12m", "previous_12m"], date(2026, 12, 14))
+    assert w["current_12m"][0] == "202512" and w["current_12m"][-1] == "202611"
+    assert w["previous_12m"][0] == "202412" and w["previous_12m"][-1] == "202511"
+
+
+def test_chunks_split_evenly_with_remainder():
+    assert list(chunks([1, 2, 3, 4, 5], 2)) == [[1, 2], [3, 4], [5]]
+
+
+@responses.activate
+def test_catalog_applies_scope_exclusions_and_value_types(settings):
+    _catalog_metadata()
+    cat = Catalog(Dhis2Client(settings.dhis2), settings)
+    assert cat.indicator_ids == ["IND1"]
+    assert cat.data_element_ids == ["DE1"]
+    assert cat.monthly_data_set_ids == ["DS1"]
+
+
 @responses.activate
 def test_indicator_values_are_typed_and_windowed(settings):
+    _catalog_metadata()
     responses.get(f"{BASE}/api/analytics", json={
         "headers": [{"name": "dx"}, {"name": "ou"}, {"name": "pe"}, {"name": "value"}],
         "rows": [["IND1", "OU1", "202601", "66.5"], ["IND1", "OU1", "202602", ""]],
@@ -56,6 +88,7 @@ def test_indicator_values_are_typed_and_windowed(settings):
 
 @responses.activate
 def test_reporting_metrics_are_split_from_dx(settings):
+    _catalog_metadata()
     responses.get(f"{BASE}/api/analytics", json={
         "headers": [{"name": "dx"}, {"name": "ou"}, {"name": "pe"}, {"name": "value"}],
         "rows": [["DS1.REPORTING_RATE", "OU1", "202601", "82.4"]],

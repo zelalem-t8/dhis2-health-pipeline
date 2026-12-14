@@ -1,0 +1,18 @@
+group_name,program_area,priority
+ANC,Maternal & reproductive health,1
+Deliveries,Maternal & reproductive health,1
+Reproductive Health,Maternal & reproductive health,5
+PMTCT,"HIV, TB & PMTCT",1
+HIV,"HIV, TB & PMTCT",1
+VCCT,"HIV, TB & PMTCT",2
+HIV Care Data Export,"HIV, TB & PMTCT",2
+Immunization,Immunization,1
+Malaria,Malaria,2
+Nutrition,Child health & nutrition,1
+Diarrhoea,Child health & nutrition,1
+Stock,Commodities & stock,1
+Commodities,Commodities & stock,1
+Facility infrastructure,Health system & resources,1
+Staffing,Health system & resources,3
+Service burden,Health system & resources,3
+Emergency Response,Emergency response,1

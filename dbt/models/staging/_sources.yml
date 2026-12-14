@@ -11,9 +11,12 @@ sources:
     tables:
       - name: dhis2_org_units
       - name: dhis2_indicators
+      - name: dhis2_indicator_group_members
       - name: dhis2_data_sets
+      - name: dhis2_data_elements
       - name: dhis2_indicator_values
       - name: dhis2_indicator_values_rolling
       - name: dhis2_reporting_rates
       - name: dhis2_reporting_rates_rolling
+      - name: dhis2_data_element_values
       - name: dhis2_outliers

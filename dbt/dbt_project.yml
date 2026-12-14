@@ -15,11 +15,22 @@ vars:
   low_completeness_threshold: 70     # district 12-month reporting rate, %
   coverage_ceiling: 100              # coverage above this points to a denominator problem
   outlier_z_threshold: 3
-  quality_data_set: reproductive_health
+  # Indicators shown side by side per district (bubble and radar charts).
+  district_profile_indicators:
+    anc3_coverage: sB79w2hiLp8
+    skilled_birth_attendance: elTqMUTRgdk
+    penta3_coverage: tUIlpyeeX9N
+    measles_coverage: FbKK4ofIv5R
+    slept_under_llitn: nkjlWUMIdHh
+    exclusive_breastfeeding: X3taFC1HtE5
+    births_total: gNAXtpqAqW2
 
 models:
   dhis2_mch:
     staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
       +schema: staging
       +materialized: view
     marts:

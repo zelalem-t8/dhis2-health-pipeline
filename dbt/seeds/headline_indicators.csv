@@ -1,0 +1,9 @@
+indicator_id,label,sort_order,higher_is_better
+sB79w2hiLp8,ANC 3rd visit coverage,1,true
+elTqMUTRgdk,Skilled birth attendance,2,true
+tUIlpyeeX9N,Penta 3 coverage (<1y),3,true
+EdN7qlmI5FS,Penta 1-3 dropout,4,false
+vhzPbO1eEyr,Severe malnutrition rate,5,false
+nkjlWUMIdHh,Slept under bed net (LLITN),6,true
+tcs5YGnjiKo,Maternal deaths per 100k live births,7,false
+gKv1pdjF3wM,Inpatient cases per 10k population,8,

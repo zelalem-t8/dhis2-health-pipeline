@@ -15,12 +15,22 @@ models:
     columns:
       - name: indicator_id
         data_tests: [unique, not_null]
-      - name: indicator_code
-        data_tests: [unique, not_null]
+      - name: indicator_type
+        data_tests:
+          - relationships: { arguments: { to: ref('indicator_units'), field: indicator_type } }
+
+  - name: stg_dhis2__indicator_group_members
+    data_tests:
+      - unique_combination: { arguments: { columns: [group_id, indicator_id] } }
 
   - name: stg_dhis2__data_sets
     columns:
       - name: data_set_id
+        data_tests: [unique, not_null]
+
+  - name: stg_dhis2__data_elements
+    columns:
+      - name: data_element_id
         data_tests: [unique, not_null]
 
   - name: stg_dhis2__indicator_values
@@ -36,6 +46,14 @@ models:
         data_tests:
           - relationships: { arguments: { to: ref('stg_dhis2__indicators'), field: indicator_id } }
 
+  - name: stg_dhis2__indicator_values_rolling
+    data_tests:
+      - unique_combination: { arguments: { columns: [indicator_id, org_unit_id, window_label] } }
+    columns:
+      - name: window_label
+        data_tests:
+          - accepted_values: { arguments: { values: [current_12m, previous_12m] } }
+
   - name: stg_dhis2__reporting_rates
     data_tests:
       - unique_combination: { arguments: { columns: [data_set_id, org_unit_id, period] } }
@@ -46,6 +64,14 @@ models:
           - value_between:
               arguments: { min_value: 0, max_value: 100 }
               config: { severity: warn }
+
+  - name: stg_dhis2__data_element_values
+    data_tests:
+      - unique_combination: { arguments: { columns: [data_element_id, org_unit_id, period] } }
+    columns:
+      - name: data_element_id
+        data_tests:
+          - relationships: { arguments: { to: ref('stg_dhis2__data_elements'), field: data_element_id } }
 
   - name: stg_dhis2__outliers
     data_tests:

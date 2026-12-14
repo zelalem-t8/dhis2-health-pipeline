@@ -1,0 +1,5 @@
+indicator_type,unit,is_rate
+Per cent,%,true
+Per ten thousand,per 10k,true
+Per hundred thousand,per 100k,true
+Number (Factor 1),number,false

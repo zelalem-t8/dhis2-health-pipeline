@@ -1,43 +1,48 @@
 # Pipeline configuration: what to extract from DHIS2.
-# Every extract is declared here; the ETL code has no hard-coded IDs.
-# IDs below are from the DHIS2 public demo database (Sierra Leone).
+# The ETL code holds no DHIS2 IDs; scope is declared here.
 
 source:
   name: dhis2_demo
   # Overridden by DHIS2_BASE_URL in .env
   base_url: https://play.im.dhis2.org/stable-2-43-3
   page_size: 500
-  timeout_seconds: 120
+  timeout_seconds: 180
   max_retries: 4
 
 window:
-  # Analytics are re-extracted for a rolling window, so late reports
-  # and corrections are picked up on the next run.
-  relative_period: LAST_12_MONTHS
+  # Monthly values are re-extracted for this many complete months, so late
+  # reports and corrections are picked up on the next run.
+  months: 24
+  # Values aggregated over 12-month windows (not averages of months):
+  # current = last 12 complete months, previous = the 12 before that.
+  rolling_windows: [current_12m, previous_12m]
 
-org_unit_levels: [1, 2, 3, 4]   # national, district, chiefdom, facility
+org_unit_levels: [1, 2, 3, 4]      # national, district, chiefdom, facility
+geometry_levels: [2]               # boundaries for the district map
 
-# Organisation-unit levels that analytics are aggregated to.
-analytics_levels: [1, 2, 3]
+scope:
+  # "all", or a list of IDs.
+  indicators: all
+  data_sets: all
+  # Data elements: every aggregate element in the data sets above with one of these value types.
+  data_element_value_types: [NUMBER, INTEGER, INTEGER_POSITIVE, INTEGER_ZERO_OR_POSITIVE]
+  exclude_indicators: [fLUT71TBTBj]   # "TrueOnly", a test indicator in the demo
+  exclude_data_sets: []
 
-indicators:
-  - { id: Uvn6LCg7dVU, code: anc1_coverage,       group: maternal }
-  - { id: OdiHJayrsKo, code: anc2_coverage,       group: maternal }
-  - { id: sB79w2hiLp8, code: anc3_coverage,       group: maternal }
-  - { id: ReUHfIn0pTQ, code: anc1_3_dropout,      group: maternal }
-  - { id: elTqMUTRgdk, code: skilled_birth_att,   group: maternal }
-  - { id: n0GE1ISYrdM, code: phu_delivery_rate,   group: maternal }
-  - { id: tUIlpyeeX9N, code: penta3_coverage,     group: immunization }
-  - { id: EdN7qlmI5FS, code: penta1_3_dropout,    group: immunization }
-  - { id: FbKK4ofIv5R, code: measles_coverage,    group: immunization }
+levels:
+  indicators: [1, 2, 3]            # national, district, chiefdom
+  reporting_rates: [1, 2]
+  data_elements: [1, 2]            # totals, no disaggregation
 
-data_sets:
-  - { id: QX4ZTUbOt3a, code: reproductive_health }
-  - { id: BfMAe6Itzgt, code: child_health }
+# Analytics requests are split so each stays well under DHIS2's row limit.
+batching:
+  indicators_per_request: 6
+  data_sets_per_request: 4
+  data_elements_per_request: 40
 
 outliers:
-  data_set: QX4ZTUbOt3a
   algorithm: MOD_Z_SCORE
   threshold: 3.0
-  # DHIS2 caps results per request, so outliers are fetched per district.
+  # DHIS2 caps results per request, so outliers are fetched per district and data set.
   max_results_per_request: 500
+  period_types: [Monthly]          # data sets checked for outliers

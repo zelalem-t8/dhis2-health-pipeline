@@ -19,7 +19,7 @@ class Dhis2Settings:
     username: str
     password: str
     page_size: int = 500
-    timeout_seconds: int = 120
+    timeout_seconds: int = 180
     max_retries: int = 4
 
 
@@ -40,19 +40,28 @@ class DbSettings:
 
 
 @dataclass(frozen=True)
+class Scope:
+    indicators: str | list[str] = "all"
+    data_sets: str | list[str] = "all"
+    data_element_value_types: list[str] = field(default_factory=lambda: ["NUMBER"])
+    exclude_indicators: list[str] = field(default_factory=list)
+    exclude_data_sets: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
 class Settings:
     dhis2: Dhis2Settings
     db: DbSettings
-    relative_period: str
-    org_unit_levels: list[int]
-    analytics_levels: list[int]
-    indicators: list[dict]
-    data_sets: list[dict]
+    months: int = 24
+    rolling_windows: list[str] = field(default_factory=lambda: ["current_12m", "previous_12m"])
+    org_unit_levels: list[int] = field(default_factory=lambda: [1, 2, 3, 4])
+    geometry_levels: list[int] = field(default_factory=lambda: [2])
+    scope: Scope = field(default_factory=Scope)
+    levels: dict = field(default_factory=lambda: {
+        "indicators": [1, 2, 3], "reporting_rates": [1, 2], "data_elements": [1, 2]})
+    batching: dict = field(default_factory=lambda: {
+        "indicators_per_request": 6, "data_sets_per_request": 4, "data_elements_per_request": 40})
     outliers: dict = field(default_factory=dict)
-
-    @property
-    def indicator_ids(self) -> list[str]:
-        return [i["id"] for i in self.indicators]
 
 
 def _require(name: str) -> str:
@@ -72,7 +81,7 @@ def load_settings(config_path: Path = DEFAULT_CONFIG) -> Settings:
         username=_require("DHIS2_USERNAME"),
         password=_require("DHIS2_PASSWORD"),
         page_size=int(src.get("page_size", 500)),
-        timeout_seconds=int(src.get("timeout_seconds", 120)),
+        timeout_seconds=int(src.get("timeout_seconds", 180)),
         max_retries=int(src.get("max_retries", 4)),
     )
     db = DbSettings(
@@ -85,10 +94,12 @@ def load_settings(config_path: Path = DEFAULT_CONFIG) -> Settings:
     return Settings(
         dhis2=dhis2,
         db=db,
-        relative_period=cfg["window"]["relative_period"],
+        months=int(cfg["window"]["months"]),
+        rolling_windows=cfg["window"]["rolling_windows"],
         org_unit_levels=cfg["org_unit_levels"],
-        analytics_levels=cfg["analytics_levels"],
-        indicators=cfg["indicators"],
-        data_sets=cfg["data_sets"],
+        geometry_levels=cfg.get("geometry_levels", []),
+        scope=Scope(**cfg.get("scope", {})),
+        levels=cfg["levels"],
+        batching=cfg["batching"],
         outliers=cfg.get("outliers", {}),
     )

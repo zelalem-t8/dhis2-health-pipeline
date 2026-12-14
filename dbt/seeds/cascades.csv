@@ -1,0 +1,12 @@
+cascade,step_order,step_label,indicator_id
+Antenatal care,1,ANC 1st visit,Uvn6LCg7dVU
+Antenatal care,2,ANC 2nd visit,OdiHJayrsKo
+Antenatal care,3,ANC 3rd visit,sB79w2hiLp8
+Antenatal care,4,ANC 4+ visits,AUqdhY4mpvp
+Antenatal care,5,Skilled birth attendance,elTqMUTRgdk
+Immunization,1,BCG,FnYCr2EAzWS
+Immunization,2,Penta 1,i7WSgSJpnfu
+Immunization,3,Penta 2,Om2QoRtsncL
+Immunization,4,Penta 3,tUIlpyeeX9N
+Immunization,5,Measles,FbKK4ofIv5R
+Immunization,6,Fully immunized,eTDtyyaSA7f

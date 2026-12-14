@@ -1,4 +1,8 @@
-"""Load extracted rows into the raw schema. One transaction per extract."""
+"""Load extracted rows into the raw schema. One transaction per extract.
+
+Rows are streamed with COPY into a temporary table, then moved into the target in one
+statement, so large extracts load quickly and a failure leaves the target untouched.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ from etl.extractors import Extract, ExtractResult
 log = logging.getLogger(__name__)
 
 RAW_SCHEMA = "raw"
+MODES = {"replace_all", "replace_window"}
 
 
 class EmptyExtractError(RuntimeError):
@@ -20,6 +25,8 @@ class EmptyExtractError(RuntimeError):
 
 
 def load(conn: psycopg.Connection, extract: Extract, result: ExtractResult, run_id: UUID) -> int:
+    if extract.mode not in MODES:
+        raise ValueError(f"{extract.name}: unknown load mode {extract.mode!r}")
     if not result.rows:
         raise EmptyExtractError(f"{extract.name}: source returned no rows; nothing was changed")
 
@@ -27,39 +34,35 @@ def load(conn: psycopg.Connection, extract: Extract, result: ExtractResult, run_
     for row in result.rows:
         if list(row.keys()) != columns:
             raise ValueError(f"{extract.name}: rows have inconsistent columns")
+    if extract.mode == "replace_window" and not (extract.window_column and result.window):
+        raise ValueError(f"{extract.name}: replace_window needs a window")
 
-    table = sql.Identifier(RAW_SCHEMA, extract.table)
+    target = sql.Identifier(RAW_SCHEMA, extract.table)
+    tmp = sql.Identifier(f"tmp_{extract.table}")
     all_cols = [*columns, "_run_id", "_source"]
-    updatable = [c for c in all_cols if c not in extract.key]
+    cols = sql.SQL(", ").join(map(sql.Identifier, all_cols))
+    key = sql.SQL(", ").join(map(sql.Identifier, extract.key))
 
-    insert = sql.SQL(
-        "INSERT INTO {table} ({cols}) VALUES ({vals}) "
-        "ON CONFLICT ({key}) DO UPDATE SET {updates}, _loaded_at = now()"
-    ).format(
-        table=table,
-        cols=sql.SQL(", ").join(map(sql.Identifier, all_cols)),
-        vals=sql.SQL(", ").join(sql.Placeholder() * len(all_cols)),
-        key=sql.SQL(", ").join(map(sql.Identifier, extract.key)),
-        updates=sql.SQL(", ").join(
-            sql.SQL("{c} = EXCLUDED.{c}").format(c=sql.Identifier(c)) for c in updatable
-        ),
-    )
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute(sql.SQL(
+            "CREATE TEMP TABLE {tmp} (LIKE {target} INCLUDING DEFAULTS) ON COMMIT DROP"
+        ).format(tmp=tmp, target=target))
+        with cur.copy(sql.SQL("COPY {tmp} ({cols}) FROM STDIN").format(tmp=tmp, cols=cols)) as copy:
+            for row in result.rows:
+                copy.write_row([row[c] for c in columns] + [run_id, result.source])
 
-    params = [[row[c] for c in columns] + [run_id, result.source] for row in result.rows]
+        if extract.mode == "replace_all":
+            cur.execute(sql.SQL("DELETE FROM {target}").format(target=target))
+        else:
+            cur.execute(sql.SQL("DELETE FROM {target} WHERE {col} = ANY(%s)").format(
+                target=target, col=sql.Identifier(extract.window_column)), (result.window,))
+        removed = cur.rowcount
 
-    with conn.transaction():
-        with conn.cursor() as cur:
-            if extract.mode == "replace_window":
-                if not (extract.window_column and result.window):
-                    raise ValueError(f"{extract.name}: replace_window needs a window")
-                cur.execute(
-                    sql.SQL("DELETE FROM {table} WHERE {col} = ANY(%s)").format(
-                        table=table, col=sql.Identifier(extract.window_column)),
-                    (result.window,),
-                )
-                log.info("%s: removed %s rows in window %s..%s", extract.name,
-                         cur.rowcount, result.window[0], result.window[-1])
-            elif extract.mode != "upsert":
-                raise ValueError(f"{extract.name}: unknown load mode {extract.mode!r}")
-            cur.executemany(insert, params)
-    return len(params)
+        # DISTINCT ON guards against a source returning the same key twice.
+        cur.execute(sql.SQL(
+            "INSERT INTO {target} ({cols}) SELECT DISTINCT ON ({key}) {cols} FROM {tmp}"
+        ).format(target=target, cols=cols, key=key, tmp=tmp))
+        inserted = cur.rowcount
+
+    log.info("%s: replaced %s rows with %s", extract.name, removed, inserted)
+    return inserted

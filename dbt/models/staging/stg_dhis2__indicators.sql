@@ -1,8 +1,7 @@
 select
     id                       as indicator_id,
     code                     as indicator_code,
-    indicator_group,
-    name                     as indicator_name,
+    trim(name)               as indicator_name,
     short_name               as indicator_short_name,
     description,
     numerator_description,
