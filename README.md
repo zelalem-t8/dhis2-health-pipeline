@@ -99,9 +99,14 @@ Other targets: `make test` (unit tests), `make lint`, `make freshness` (dbt sour
 
 The dashboard is defined in code ([superset/bootstrap_dashboard.py](superset/bootstrap_dashboard.py)). Re-running it updates every chart in place and removes charts that are no longer defined.
 
-## Deploy to AWS
+## Deploy
 
-[deploy/aws](deploy/aws) deploys the whole stack to one EC2 server in Cape Town with Terraform: PostgreSQL, Superset with a public read-only dashboard over HTTPS, and the nightly pipeline as a systemd timer. Secrets live in SSM Parameter Store, there is no SSH port, and the volume is snapshotted daily. `./deploy.sh` creates it, and `terraform destroy` removes it.
+The same server stack ([deploy/server](deploy/server)) runs on any Ubuntu server: PostgreSQL, Superset with a public read-only dashboard over HTTPS (Caddy, Let's Encrypt), and the nightly pipeline as a systemd timer.
+
+| Target | Cost | How |
+|---|---|---|
+| [Oracle Cloud Always Free](deploy/oracle) | $0 | Ampere ARM VM (2 OCPU, 12 GB); `HOST=<ip> ./deploy/oracle/deploy.sh` ships the last commit over SSH |
+| [AWS](deploy/aws) | about $45–50/month | Terraform: EC2, Elastic IP, SSM Parameter Store secrets, no SSH port, daily snapshots |
 
 ## Scheduling and CI
 
@@ -117,7 +122,9 @@ etl/                         extract, load, migrate, run audit (python -m etl)
 sql/migrations/              raw and meta schema DDL
 dbt/                         staging, intermediate and marts models, seeds, tests, thresholds
 superset/                    Docker setup, dashboard-as-code, public read-only role
-deploy/aws/                  Terraform, server stack and deploy script for AWS
+deploy/server/               server stack shared by every deployment target
+deploy/oracle/               Oracle Cloud Always Free deploy script and guide
+deploy/aws/                  Terraform and deploy script for AWS
 orchestration/airflow/       nightly DAG
 scripts/bootstrap_db.sh      database and roles
 tests/                       unit tests (no network or database needed)

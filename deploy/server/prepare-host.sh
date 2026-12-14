@@ -20,9 +20,13 @@ if [[ ! -f /swapfile ]]; then
   log "adding 2 GB swap"
   fallocate -l 2G /swapfile
   chmod 600 /swapfile
-  mkswap /swapfile
-  swapon /swapfile
-  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  mkswap /swapfile >/dev/null
+  if swapon /swapfile; then
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  else
+    log "swap is not supported on this filesystem; continuing without it"
+    rm -f /swapfile
+  fi
 fi
 
 if ! id dhis2 >/dev/null 2>&1; then
