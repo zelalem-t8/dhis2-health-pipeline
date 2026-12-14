@@ -7,42 +7,19 @@ AWS_REGION=${region}
 PARAM_PREFIX=${param_prefix}
 APP_BUCKET=${bucket}
 APP_KEY=${app_key}
-SITE_ADDRESS=${site_address}
 ENV
+chmod 600 /etc/dhis2-health.env
 
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -y
-apt-get install -y docker.io docker-compose-v2 postgresql-client make curl python3
-systemctl enable --now docker
 snap install aws-cli --classic || true
-curl -LsSf https://astral.sh/uv/0.12.1/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
-
-if [ ! -f /swapfile ]; then
-  fallocate -l 2G /swapfile
-  chmod 600 /swapfile
-  mkswap /swapfile
-  swapon /swapfile
-  echo '/swapfile none swap sw 0 0' >> /etc/fstab
-fi
-
-id dhis2 >/dev/null 2>&1 || useradd --system --home-dir /var/lib/dhis2 --create-home --shell /usr/sbin/nologin dhis2
 
 cat > /usr/local/sbin/dhis2-deploy <<'DEPLOY'
 #!/usr/bin/env bash
 set -euo pipefail
 source /etc/dhis2-health.env
 export PATH=/snap/bin:/usr/local/bin:$PATH
-release=/opt/dhis2/releases/$(date -u +%Y%m%dT%H%M%SZ)
-mkdir -p "$release"
 aws s3 cp --region "$AWS_REGION" "s3://$APP_BUCKET/$APP_KEY" /tmp/dhis2-app.tar.gz
-tar -xzf /tmp/dhis2-app.tar.gz -C "$release"
-rm -f /tmp/dhis2-app.tar.gz
-chown -R dhis2:dhis2 "$release"
-ln -sfn "$release" /opt/dhis2/app
-ls -1dt /opt/dhis2/releases/* | tail -n +4 | xargs -r rm -rf
-exec bash /opt/dhis2/app/deploy/aws/server/install.sh
+tar -xzOf /tmp/dhis2-app.tar.gz deploy/server/release.sh | bash -s -- /tmp/dhis2-app.tar.gz "${site_address}"
 DEPLOY
 chmod 755 /usr/local/sbin/dhis2-deploy
 
-mkdir -p /opt/dhis2/releases
 /usr/local/sbin/dhis2-deploy

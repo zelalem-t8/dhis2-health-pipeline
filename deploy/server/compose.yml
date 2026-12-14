@@ -18,18 +18,18 @@ services:
 
   superset:
     build:
-      context: ../../../superset
+      context: ../../superset
     image: dhis2-mch-superset:6.1.0
     container_name: dhis2-mch-superset
     network_mode: host
-    env_file: ../../../.env
+    env_file: ../../.env
     environment:
       SUPERSET_CONFIG_PATH: /app/superset_config.py
       SUPERSET_BIND_ADDRESS: 127.0.0.1
       SUPERSET_BEHIND_HTTPS_PROXY: "true"
     volumes:
-      - ../../../superset/superset_config.py:/app/superset_config.py:ro
-      - ../../../superset/grant_public_access.py:/app/grant_public_access.py:ro
+      - ../../superset/superset_config.py:/app/superset_config.py:ro
+      - ../../superset/grant_public_access.py:/app/grant_public_access.py:ro
       - superset_home:/app/superset_home
     command:
       - bash

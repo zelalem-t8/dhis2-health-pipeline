@@ -7,12 +7,35 @@ cd "$APP"
 
 log() { echo "[dhis2-install] $*"; }
 
+secrets_from_ssm() {
+  aws ssm get-parameters-by-path --region "$AWS_REGION" --path "$PARAM_PREFIX/" --with-decryption \
+    --query 'Parameters[*].[Name,Value]' --output text \
+    | while IFS=$'\t' read -r name value; do echo "${name##*/}=$value"; done
+}
+
+secrets_on_host() {
+  local file=/etc/dhis2-health/secrets.env
+  if [[ ! -f "$file" ]]; then
+    log "generating secrets in $file"
+    {
+      for key in ETL_DB_PASSWORD READER_DB_PASSWORD PG_SUPERUSER_PASSWORD SUPERSET_ADMIN_PASSWORD; do
+        echo "$key=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24)"
+      done
+      echo "SUPERSET_SECRET_KEY=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 48)"
+    } > "$file"
+    chmod 600 "$file"
+  fi
+  cat "$file"
+}
+
 write_env() {
   local tmp
   tmp=$(mktemp)
-  aws ssm get-parameters-by-path --region "$AWS_REGION" --path "$PARAM_PREFIX/" --with-decryption \
-    --query 'Parameters[*].[Name,Value]' --output text \
-    | while IFS=$'\t' read -r name value; do echo "${name##*/}=$value"; done > "$tmp"
+  if [[ -n "${PARAM_PREFIX:-}" ]]; then
+    secrets_from_ssm > "$tmp"
+  else
+    secrets_on_host > "$tmp"
+  fi
   {
     cat "$tmp"
     echo "PGHOST=localhost"
@@ -36,11 +59,11 @@ wait_for() {
   return 1
 }
 
-log "writing .env from SSM Parameter Store"
+log "writing .env"
 write_env
 
 log "starting PostgreSQL, Superset and Caddy"
-docker compose -f deploy/aws/server/compose.yml --env-file .env up -d --build
+docker compose -f deploy/server/compose.yml --env-file .env up -d --build
 
 wait_for "PostgreSQL" docker exec dhis2-postgres pg_isready -h 127.0.0.1 -U postgres
 
@@ -57,8 +80,8 @@ sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && make dashboard'
 docker exec dhis2-mch-superset python /app/grant_public_access.py
 
 log "scheduling the nightly pipeline"
-install -m 644 deploy/aws/server/dhis2-pipeline.service /etc/systemd/system/dhis2-pipeline.service
-install -m 644 deploy/aws/server/dhis2-pipeline.timer /etc/systemd/system/dhis2-pipeline.timer
+install -m 644 deploy/server/dhis2-pipeline.service /etc/systemd/system/dhis2-pipeline.service
+install -m 644 deploy/server/dhis2-pipeline.timer /etc/systemd/system/dhis2-pipeline.timer
 systemctl daemon-reload
 systemctl enable --now dhis2-pipeline.timer
 
