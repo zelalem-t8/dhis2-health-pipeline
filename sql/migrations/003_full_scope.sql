@@ -1,8 +1,4 @@
--- Full-scope extracts: every indicator, data set and data element, not a fixed list.
--- Metadata tables are snapshots reloaded on every run, so they are recreated here
--- with DHIS2's own codes (nullable) instead of codes from config.
-
-DROP TABLE IF EXISTS raw.dhis2_indicators CASCADE;  -- staging views are rebuilt by dbt
+DROP TABLE IF EXISTS raw.dhis2_indicators CASCADE;
 CREATE TABLE raw.dhis2_indicators (
     id                      text PRIMARY KEY,
     code                    text,
@@ -73,6 +69,5 @@ CREATE TABLE IF NOT EXISTS raw.dhis2_data_element_values (
 ALTER TABLE raw.dhis2_org_units ADD COLUMN IF NOT EXISTS geometry jsonb;
 ALTER TABLE raw.dhis2_outliers ADD COLUMN IF NOT EXISTS category_option_combo_name text;
 
--- Rolling values were labelled LAST_12_MONTHS; windows are now current_12m / previous_12m.
 DELETE FROM raw.dhis2_indicator_values_rolling WHERE window_label = 'LAST_12_MONTHS';
 DELETE FROM raw.dhis2_reporting_rates_rolling WHERE window_label = 'LAST_12_MONTHS';

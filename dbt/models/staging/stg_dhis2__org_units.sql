@@ -1,5 +1,3 @@
--- One row per organisation unit, with ancestors split out of the DHIS2 path
--- (/national/district/chiefdom/facility).
 select
     id                                   as org_unit_id,
     trim(name)                           as org_unit_name,

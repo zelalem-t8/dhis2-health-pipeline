@@ -1,11 +1,3 @@
-"""Command line entry point.
-
-    python -m etl migrate                 # create or upgrade the raw and meta schemas
-    python -m etl run                     # run every extract
-    python -m etl run --only org_units    # run selected extracts
-    python -m etl list                    # list extracts
-"""
-
 from __future__ import annotations
 
 import argparse

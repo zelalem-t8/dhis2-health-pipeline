@@ -1,5 +1,3 @@
-"""Apply SQL migrations in sql/migrations in filename order, once each."""
-
 from __future__ import annotations
 
 import logging

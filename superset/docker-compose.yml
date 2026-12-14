@@ -1,6 +1,3 @@
-# Superset on port ${SUPERSET_PORT} (default 8089), reading the local PostgreSQL warehouse.
-# Host networking lets the container reach PostgreSQL on localhost without
-# changing listen_addresses or pg_hba.conf.
 services:
   superset:
     build:

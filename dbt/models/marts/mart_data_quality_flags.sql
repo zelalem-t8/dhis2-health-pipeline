@@ -1,4 +1,3 @@
--- Every data-quality problem found, one row per flag. Thresholds are dbt vars.
 with late_months as (
     select
         'late_reporting'::text  as check_name,

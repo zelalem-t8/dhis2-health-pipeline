@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# One-time setup, run by a PostgreSQL superuser: creates the warehouse database,
-# an ETL role that owns it, and a read-only role for Superset.
-# Reads names and passwords from .env. Safe to re-run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; source .env; set +a
 
-# Without PGADMIN_URL, connect as the current OS user over the local socket.
 if [[ -n "${PGADMIN_URL:-}" ]]; then
   ADMIN_PSQL=(psql -v ON_ERROR_STOP=1 -X -q "$PGADMIN_URL")
 else
@@ -32,7 +28,6 @@ SQL
 SELECT format('REVOKE ALL ON DATABASE %I FROM PUBLIC', :'db') \gexec
 SELECT format('GRANT CONNECT ON DATABASE %I TO %I', :'db', :'ro_user') \gexec
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
--- Superset reads only the marts schema, which dbt creates as the ETL role.
 SET ROLE :"etl_user";
 CREATE SCHEMA IF NOT EXISTS marts;
 SELECT format('GRANT USAGE ON SCHEMA marts TO %I', :'ro_user') \gexec

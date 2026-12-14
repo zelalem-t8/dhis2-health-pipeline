@@ -1,5 +1,3 @@
--- is_active: the data set received at least one report nationally in the last 12 months.
--- Inactive sets are reported as a data-quality flag and left out of completeness averages.
 with activity as (
     select r.data_set_id, sum(r.actual_reports) as reports_12m
     from {{ ref('stg_dhis2__reporting_rates_rolling') }} r
@@ -14,7 +12,7 @@ select
     ds.period_type,
     coalesce(p.program_area, 'Other') as program_area,
     coalesce(a.reports_12m, 0) > 0    as is_active,
-    a.data_set_id is not null         as reporting_tracked  -- monthly or more frequent
+    a.data_set_id is not null         as reporting_tracked
 from {{ ref('stg_dhis2__data_sets') }} ds
 left join {{ ref('data_set_programs') }} p using (data_set_id)
 left join activity a using (data_set_id)

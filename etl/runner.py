@@ -1,5 +1,3 @@
-"""Run extracts end to end and record every run and step in meta.etl_runs / meta.etl_run_steps."""
-
 from __future__ import annotations
 
 import logging
@@ -44,7 +42,7 @@ def run(settings: Settings, conn: psycopg.Connection, only: list[str] | None = N
             result = extract.fetch(client, settings)
             rows = load(conn, extract, result, run_id)
             log.info("%-26s %6s rows  %.1fs", extract.name, rows, time.monotonic() - started)
-        except Exception as exc:  # record and continue with the next extract
+        except Exception as exc:
             conn.rollback()
             ok, status, error = False, "failed", f"{type(exc).__name__}: {exc}"[:2000]
             log.error("%s failed: %s", extract.name, error)

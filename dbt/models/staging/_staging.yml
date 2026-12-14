@@ -60,7 +60,6 @@ models:
     columns:
       - name: reporting_rate
         data_tests:
-          # Actual reports can exceed expected reports in DHIS2, so this only warns.
           - value_between:
               arguments: { min_value: 0, max_value: 100 }
               config: { severity: warn }

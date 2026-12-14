@@ -1,4 +1,3 @@
--- One row per district with the profile indicators as columns (bubble and radar charts).
 {%- set profile = var('district_profile_indicators') %}
 select
     f.org_unit_id,

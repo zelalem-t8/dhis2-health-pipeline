@@ -9,7 +9,6 @@ select
     o.chiefdom_id,
     c.org_unit_name as chiefdom_name,
     o.is_open,
-    -- Outer ring of the (largest) polygon as a JSON array of [lng, lat], for map charts.
     case o.geometry ->> 'type'
         when 'Polygon' then (o.geometry -> 'coordinates' -> 0)::text
         when 'MultiPolygon' then (

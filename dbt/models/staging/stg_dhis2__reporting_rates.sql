@@ -1,4 +1,3 @@
--- DHIS2 returns one row per metric; pivot to one row per data set, org unit and month.
 select
     data_set_id,
     org_unit_id,

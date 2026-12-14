@@ -1,4 +1,3 @@
--- One row per indicator and org unit: last 12 months vs the 12 before, and vs national.
 with r as (
     select
         indicator_id,

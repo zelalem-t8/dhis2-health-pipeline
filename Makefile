@@ -1,4 +1,3 @@
-# Common tasks. Run `make help` for the list.
 SHELL := /bin/bash
 DBT := set -a && source .env && set +a && cd dbt && uv run --project .. dbt
 

@@ -1,5 +1,3 @@
--- One program area per indicator. An explicit override wins; otherwise the most specific
--- DHIS2 indicator group (lowest priority number in the seed); otherwise 'Other'.
 with by_group as (
     select
         m.indicator_id,

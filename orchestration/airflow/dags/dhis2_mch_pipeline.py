@@ -1,8 +1,3 @@
-"""Nightly DHIS2 pipeline: extract to raw, then dbt build (models + tests).
-
-Point PROJECT_DIR at the repository checkout on the Airflow worker.
-"""
-
 from __future__ import annotations
 
 import os
@@ -10,9 +5,9 @@ from datetime import datetime, timedelta
 
 from airflow import DAG
 
-try:  # Airflow 3
+try:
     from airflow.providers.standard.operators.bash import BashOperator
-except ImportError:  # Airflow 2
+except ImportError:
     from airflow.operators.bash import BashOperator
 
 PROJECT_DIR = os.getenv("DHIS2_MCH_PROJECT_DIR", "/opt/dhis2-mch-pipeline")

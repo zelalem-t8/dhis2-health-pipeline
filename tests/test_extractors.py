@@ -103,7 +103,7 @@ def test_client_retries_then_fails_on_server_errors(settings, monkeypatch):
     responses.get(f"{BASE}/api/analytics", status=503)
     with pytest.raises(Dhis2Error):
         Dhis2Client(settings.dhis2).get("analytics")
-    assert len(responses.calls) == 2  # first try + one retry
+    assert len(responses.calls) == 2
 
 
 @responses.activate

@@ -1,4 +1,3 @@
--- One data set per data element (an element can sit in several): the first by name.
 select distinct on (de.data_element_id)
     de.data_element_id,
     ds.data_set_id,

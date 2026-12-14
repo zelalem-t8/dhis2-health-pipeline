@@ -1,5 +1,3 @@
-"""Thin DHIS2 Web API client: authentication, retries with backoff, and paging."""
-
 from __future__ import annotations
 
 import logging
@@ -50,7 +48,7 @@ class Dhis2Client:
             if resp.status_code >= 400:
                 raise Dhis2Error(f"GET {path} returned HTTP {resp.status_code}: {resp.text[:300]}")
             return resp.json()
-        raise Dhis2Error(f"GET {path} failed")  # pragma: no cover
+        raise Dhis2Error(f"GET {path} failed")
 
     def get_paged(self, path: str, collection: str, params: dict[str, Any]) -> Iterator[dict]:
         """Yield every item of a paged metadata collection, e.g. organisationUnits."""

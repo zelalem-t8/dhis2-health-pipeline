@@ -1,20 +1,3 @@
-"""Extract definitions.
-
-Every extract follows the same contract:
-
-    fetch(client, settings) -> ExtractResult(rows, source, window)
-
-and declares where it lands (raw table), its natural key and its load mode:
-
-- ``replace_all``     metadata snapshots: the table is replaced by what DHIS2 returns now,
-                      so renamed or deleted items do not linger.
-- ``replace_window``  facts: the periods in the window are deleted and reloaded,
-                      so late reports, corrections and deletions in DHIS2 are reflected.
-
-Scope (which indicators, data sets and data elements) comes from config/pipeline.yml and is
-resolved against DHIS2 metadata once per run by :class:`Catalog`.
-"""
-
 from __future__ import annotations
 
 import json
@@ -26,7 +9,6 @@ from etl.dhis2_client import Dhis2Client
 from etl.settings import Settings
 
 REPORTING_METRICS = ["REPORTING_RATE", "REPORTING_RATE_ON_TIME", "ACTUAL_REPORTS", "EXPECTED_REPORTS"]
-# Monthly reporting rates are meaningful only for data sets reported monthly or more often.
 SUB_MONTHLY_PERIOD_TYPES = {"Daily", "Weekly", "WeeklyWednesday", "WeeklyThursday", "WeeklySaturday",
                             "WeeklySunday", "BiWeekly", "Monthly"}
 
@@ -43,12 +25,10 @@ class Extract:
     name: str
     table: str
     key: tuple[str, ...]
-    mode: str  # "replace_all" | "replace_window"
+    mode: str
     fetch: Callable[[Dhis2Client, Settings], ExtractResult]
     window_column: str | None = None
 
-
-# ---------------------------------------------------------------- helpers
 
 def last_n_months(n: int, today: date | None = None) -> list[str]:
     """The n complete months before `today`, oldest first, as DHIS2 periods (YYYYMM)."""
@@ -106,10 +86,7 @@ def analytics(client: Dhis2Client, dx: list[str], levels: list[int], periods: li
     return parse_analytics(body)
 
 
-# ---------------------------------------------------------------- scope
-
 class Catalog:
-    """Resolves the configured scope against DHIS2 metadata, once per client (i.e. per run)."""
 
     _cache: dict[int, Catalog] = {}
 
@@ -140,8 +117,6 @@ class Catalog:
             cls._cache[id(client)] = cls(client, s)
         return cls._cache[id(client)]
 
-
-# ---------------------------------------------------------------- metadata
 
 def fetch_org_units(client: Dhis2Client, s: Settings) -> ExtractResult:
     rows = []
@@ -253,8 +228,6 @@ def fetch_data_elements(client: Dhis2Client, s: Settings) -> ExtractResult:
     return ExtractResult(rows, "dataElements")
 
 
-# ---------------------------------------------------------------- facts
-
 def fetch_indicator_values(client: Dhis2Client, s: Settings) -> ExtractResult:
     """Monthly indicator values at the configured levels, batched by indicator."""
     months = last_n_months(s.months)
@@ -357,8 +330,6 @@ def fetch_outliers(client: Dhis2Client, s: Settings) -> ExtractResult:
             }
     return ExtractResult(list(rows.values()), "outlierDetection", window=months)
 
-
-# ---------------------------------------------------------------- registry
 
 EXTRACTS: list[Extract] = [
     Extract("org_units", "dhis2_org_units", ("id",), "replace_all", fetch_org_units),

@@ -1,4 +1,3 @@
--- Every cascade step in seeds/cascades.csv must have a national value.
 select c.cascade, c.step_order
 from {{ ref('cascades') }} c
 left join {{ ref('mart_cascades') }} m

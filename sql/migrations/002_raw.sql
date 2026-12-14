@@ -1,5 +1,3 @@
--- Raw layer: data as delivered by the DHIS2 API, typed but not reshaped.
--- Every table carries _run_id, _source and _loaded_at for lineage.
 CREATE SCHEMA IF NOT EXISTS raw;
 
 CREATE TABLE IF NOT EXISTS raw.dhis2_org_units (

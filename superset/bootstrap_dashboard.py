@@ -1,11 +1,3 @@
-"""Dashboard as code: create or update the Superset connection, datasets, charts and dashboard.
-
-Idempotent: objects are matched by name and updated in place, and charts that are no longer
-defined here are deleted, so it is safe to re-run.
-
-    uv run python superset/bootstrap_dashboard.py
-"""
-
 from __future__ import annotations
 
 import json
@@ -30,8 +22,6 @@ SCHEMA = "marts"
 NATIONAL = "Sierra Leone"
 OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
-
-# ------------------------------------------------------------------ API client
 
 class Superset:
     def __init__(self) -> None:
@@ -69,8 +59,6 @@ class Superset:
         return self.call("POST", f"{resource}/", json=payload)["id"]
 
 
-# ------------------------------------------------------------------ chart building blocks
-
 def m(expr: str, label: str) -> dict:
     """An SQL metric."""
     return {"expressionType": "SQL", "sqlExpression": expr, "label": label}
@@ -107,7 +95,7 @@ class Chart:
     row: int
     width: int
     height: int = 50
-    filters: set[str] = field(default_factory=set)  # native filters that apply to this chart
+    filters: set[str] = field(default_factory=set)
 
 
 def big_number_trend(name, indicator_id, tab, row, fmt=".1f"):
@@ -131,8 +119,6 @@ def line(name, dataset, metrics, tab, row, width, filters_sql=(), groupby=(), he
         "truncate_metric": True, **extra,
     }, tab, row, width, height, set(filters) | {"months"})
 
-
-# ------------------------------------------------------------------ the dashboard
 
 ANC3, SBA, PENTA3, SEV_MALN, LLITN = "sB79w2hiLp8", "elTqMUTRgdk", "tUIlpyeeX9N", "vhzPbO1eEyr", "nkjlWUMIdHh"
 ANC1, ANC_DROP, PENTA_DROP, MEASLES_DROP = "Uvn6LCg7dVU", "ReUHfIn0pTQ", "EdN7qlmI5FS", "d9thHOJMROr"
@@ -174,7 +160,6 @@ ABOUT_MD = """
 """
 
 CHARTS: list[Chart] = [
-    # ---------------- Overview
     big_number_trend("ANC 3rd visit coverage (%)", ANC3, "overview", 1),
     big_number_trend("Skilled birth attendance (%)", SBA, "overview", 1),
     big_number_trend("Penta 3 coverage <1y (%)", PENTA3, "overview", 1),
@@ -204,7 +189,6 @@ CHARTS: list[Chart] = [
         "number_format": ",d",
     }, "overview", 3, 4, 55, {"program"}),
 
-    # ---------------- Maternal & child health
     Chart("Antenatal care cascade (12 months, % of expected pregnancies)", "mart_cascades", {
         "viz_type": "funnel", "groupby": ["step_label"], "metric": m("MAX(value)", "Coverage"),
         "adhoc_filters": [where("cascade = 'Antenatal care'")], "sort_by_metric": False,
@@ -253,7 +237,6 @@ CHARTS: list[Chart] = [
         "x_ticks_layout": "45°", "number_format": ".0f", "date_format": "smart_date",
     }, "mch", 4, 12, 55),
 
-    # ---------------- All programs & services
     Chart("Every indicator by district, last 12 months", "fct_indicator_12m", {
         "viz_type": "pivot_table_v2", "groupbyRows": ["program_area", "indicator_name"],
         "groupbyColumns": ["district_name"], "metrics": [m("MAX(current_value)", "value")],
@@ -290,7 +273,6 @@ CHARTS: list[Chart] = [
         "row_limit": 300,
     }, "programs", 2, 6, 100, {"area", "program"}),
 
-    # ---------------- District comparison
     Chart("Selected indicator by district (map)", "mart_district_map", {
         "viz_type": "deck_polygon", "line_column": "boundary", "line_type": "json",
         "metric": m("MAX(current_value)", "value"), "point_radius_fixed": {"type": "fix", "value": 1000},
@@ -339,7 +321,6 @@ CHARTS: list[Chart] = [
         "bottom_margin": "auto",
     }, "districts", 3, 12, 110, {"program"}),
 
-    # ---------------- Data quality
     Chart("Reporting rate (%)", "fct_reporting_12m", {
         "viz_type": "big_number_total", "metric": m("AVG(reporting_rate)", "Reporting rate"),
         "adhoc_filters": [where("is_active")],
@@ -400,7 +381,6 @@ CHARTS: list[Chart] = [
     }, "quality", 5, 12, 60, {"data_set", "program"}),
 ]
 
-# Native filters: (key, name, type, dataset, column, options)
 FILTERS = [
     ("area", "Area", "fct_indicator_monthly", "org_unit_name",
      {"single": True, "default": [NATIONAL], "prefilter": "level <= 2",
@@ -418,8 +398,6 @@ FILTERS = [
     ("months", "Months", None, None, {"description": "Limits every monthly chart to a date range."}),
 ]
 
-
-# ------------------------------------------------------------------ layout and filters
 
 def layout(placed: list[tuple[int, Chart]], intro: str) -> dict:
     pos: dict = {
@@ -505,8 +483,6 @@ def native_filters(placed: list[tuple[int, Chart]], datasets: dict[str, int]) ->
     return out
 
 
-# ------------------------------------------------------------------ main
-
 def count(api: Superset, db_id: int, sql: str) -> int:
     res = api.call("POST", "sqllab/execute/", json={"database_id": db_id, "sql": sql, "runAsync": False,
                                                      "schema": SCHEMA})
@@ -535,7 +511,6 @@ def main() -> int:
     q = json.dumps({"page_size": 100, "columns": ["id", "table_name", "database.id"]})
     existing = {d["table_name"]: d["id"] for d in api.call("GET", "dataset/", params={"q": q})["result"]
                 if d["database"]["id"] == db_id}
-    # Datasets (and their charts) that this file no longer uses are removed.
     for table, ds_id in existing.items():
         if table not in needed:
             cq = json.dumps({"filters": [{"col": "datasource_id", "opr": "eq", "value": ds_id}], "page_size": 100})
@@ -565,7 +540,6 @@ def main() -> int:
         placed.append((chart_id, c))
     print(f"charts     {len(placed)}")
 
-    # Remove charts built from these datasets that are no longer defined here.
     for ds_id in datasets.values():
         q = json.dumps({"filters": [{"col": "datasource_id", "opr": "eq", "value": ds_id}], "page_size": 100})
         for ch in api.call("GET", "chart/", params={"q": q})["result"]:

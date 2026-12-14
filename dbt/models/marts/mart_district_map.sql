@@ -1,4 +1,3 @@
--- District boundaries with every indicator's 12-month value, for the map.
 select
     o.org_unit_name as district_name,
     o.boundary,

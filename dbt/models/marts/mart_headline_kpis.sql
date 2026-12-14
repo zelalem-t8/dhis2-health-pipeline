@@ -1,4 +1,3 @@
--- National headline indicators: last 12 months vs the 12 before, with a plain-language status.
 select
     i.headline_order as sort_order,
     i.headline_label as label,

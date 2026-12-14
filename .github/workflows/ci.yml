@@ -16,7 +16,6 @@ jobs:
       - run: uv run pytest -q
 
   dbt:
-    # Runs the full pipeline against a throwaway PostgreSQL and the public DHIS2 demo.
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -27,7 +26,6 @@ jobs:
           POSTGRES_DB: dhis2_mch
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U dhis2_etl" --health-interval 5s --health-retries 10
     env:
       DHIS2_BASE_URL: https://play.im.dhis2.org/stable-2-43-3
       DHIS2_USERNAME: admin

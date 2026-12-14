@@ -1,4 +1,3 @@
--- Run audit: one row per run, one row per extract step.
 CREATE TABLE IF NOT EXISTS meta.etl_runs (
     run_id      uuid PRIMARY KEY,
     source      text        NOT NULL,

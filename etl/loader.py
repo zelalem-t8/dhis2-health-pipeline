@@ -1,9 +1,3 @@
-"""Load extracted rows into the raw schema. One transaction per extract.
-
-Rows are streamed with COPY into a temporary table, then moved into the target in one
-statement, so large extracts load quickly and a failure leaves the target untouched.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -21,7 +15,7 @@ MODES = {"replace_all", "replace_window"}
 
 
 class EmptyExtractError(RuntimeError):
-    """Raised instead of loading nothing: an empty extract usually means a source problem."""
+    pass
 
 
 def load(conn: psycopg.Connection, extract: Extract, result: ExtractResult, run_id: UUID) -> int:
@@ -58,7 +52,6 @@ def load(conn: psycopg.Connection, extract: Extract, result: ExtractResult, run_
                 target=target, col=sql.Identifier(extract.window_column)), (result.window,))
         removed = cur.rowcount
 
-        # DISTINCT ON guards against a source returning the same key twice.
         cur.execute(sql.SQL(
             "INSERT INTO {target} ({cols}) SELECT DISTINCT ON ({key}) {cols} FROM {tmp}"
         ).format(target=target, cols=cols, key=key, tmp=tmp))

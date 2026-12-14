@@ -1,5 +1,3 @@
--- Care cascades (ANC, immunization) for the funnel charts: each step's 12-month value and
--- how much of the first step is retained.
 with steps as (
     select c.cascade, c.step_order, c.step_label, f.org_unit_name, f.level, f.current_value
     from {{ ref('cascades') }} c

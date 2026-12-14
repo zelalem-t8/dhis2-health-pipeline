@@ -1,4 +1,3 @@
--- Monthly data element totals at national and district level.
 select
     v.data_element_id,
     de.data_element_name,

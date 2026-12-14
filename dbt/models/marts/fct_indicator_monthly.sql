@@ -1,4 +1,3 @@
--- Monthly indicator values (national, district, chiefdom) with the same month a year earlier.
 with v as (
     select * from {{ ref('stg_dhis2__indicator_values') }}
 )
