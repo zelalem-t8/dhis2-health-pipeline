@@ -4,6 +4,8 @@ An end-to-end data pipeline over the **whole** DHIS2 database: every indicator, 
 
 It runs against the **public DHIS2 demo database** (Sierra Leone), so everything here can be reproduced without access to a real health system.
 
+**Live dashboard:** [84-8-143-189.sslip.io/superset/dashboard/dhis2-health](https://84-8-143-189.sslip.io/superset/dashboard/dhis2-health/). No login needed, refreshed nightly. It runs on a free 1 GB server, so the first load after a quiet period can take up to 30 seconds.
+
 ![Overview tab](docs/dashboard-overview.png)
 
 ## What it covers
@@ -105,7 +107,7 @@ The same server stack ([deploy/server](deploy/server)) runs on any Ubuntu server
 
 | Target | Cost | How |
 |---|---|---|
-| [Oracle Cloud Always Free](deploy/oracle) | $0 | Ampere ARM VM (2 OCPU, 12 GB); `HOST=<ip> ./deploy/oracle/deploy.sh` ships the last commit over SSH |
+| [Oracle Cloud Always Free](deploy/oracle) | $0 | Ampere ARM VM (up to 4 OCPU, 24 GB) or the 1 GB x86 Micro, which hosts the live dashboard; servers under 2 GB get a smaller memory profile automatically. `HOST=<ip> ./deploy/oracle/deploy.sh` ships the last commit over SSH |
 | [AWS](deploy/aws) | about $45–50/month | Terraform: EC2, Elastic IP, SSM Parameter Store secrets, no SSH port, daily snapshots |
 
 ## Scheduling and CI
@@ -132,7 +134,7 @@ tests/                       unit tests (no network or database needed)
 
 ## Notes on the demo data
 
-The DHIS2 demo database is generated data. Some values are unrealistic: ANC 1 coverage above 100% in several districts, low immunization coverage, stock balances below zero, and 7 monthly data sets that never receive reports. The pipeline reports these as data-quality findings rather than hiding them. The demo's data starts in early 2025, so the first month of the 24-month window is nearly empty. Values change when the demo server is refreshed.
+The DHIS2 demo database is generated data. Some values are unrealistic: ANC 1 coverage above 100% in several districts, low immunization coverage, stock balances below zero, and 7 monthly data sets that never receive reports. The pipeline reports these as data-quality findings rather than hiding them. The demo's data starts in early 2025, so the first month of the 24-month window is nearly empty. Values change when the demo server is refreshed. The demo is also editable by anyone: its country-level unit has been renamed before, so the pipeline pins that label to "Sierra Leone" (`national_name` in [dbt_project.yml](dbt/dbt_project.yml)), and the district checks only cover districts with a boundary.
 
 ## License
 
