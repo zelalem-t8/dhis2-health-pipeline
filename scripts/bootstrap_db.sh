@@ -33,6 +33,10 @@ CREATE SCHEMA IF NOT EXISTS marts;
 SELECT format('GRANT USAGE ON SCHEMA marts TO %I', :'ro_user') \gexec
 SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA marts TO %I', :'ro_user') \gexec
 SELECT format('ALTER DEFAULT PRIVILEGES IN SCHEMA marts GRANT SELECT ON TABLES TO %I', :'ro_user') \gexec
+CREATE SCHEMA IF NOT EXISTS assistant;
+SELECT format('GRANT USAGE ON SCHEMA assistant TO %I', :'ro_user') \gexec
+SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA assistant TO %I', :'ro_user') \gexec
+SELECT format('ALTER DEFAULT PRIVILEGES IN SCHEMA assistant GRANT SELECT ON TABLES TO %I', :'ro_user') \gexec
 RESET ROLE;
 SQL
 echo "Database $WAREHOUSE_DB ready (owner $ETL_DB_USER, read-only $READER_DB_USER)."

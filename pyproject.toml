@@ -11,6 +11,10 @@ dependencies = [
 ]
 
 [dependency-groups]
+assistant = [
+    "fastembed>=0.10.0",
+    "numpy>=2.5.5",
+]
 dev = [
     "pytest>=9.2.0",
     "responses>=0.26.3",

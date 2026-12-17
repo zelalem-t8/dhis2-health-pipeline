@@ -1,13 +1,13 @@
 SHELL := /bin/bash
 DBT := set -a && source .env && set +a && cd dbt && uv run --project .. dbt
 
-.PHONY: help setup db migrate extract transform freshness test pipeline superset dashboard lint check
+.PHONY: help setup db migrate extract transform freshness test pipeline superset dashboard lint check assistant-index assistant-eval
 
 help:  ## show this help
-	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
-setup:  ## install Python dependencies
-	uv sync
+setup:  ## install Python dependencies, including the assistant
+	uv sync --group assistant
 
 db:  ## create database and roles on local PostgreSQL (superuser, once)
 	./scripts/bootstrap_db.sh
@@ -32,8 +32,14 @@ superset:  ## start Superset on SUPERSET_PORT (default 8089)
 dashboard:  ## create or update the Superset dashboard
 	uv run python superset/bootstrap_dashboard.py
 
+assistant-index:  ## build or refresh the assistant's indicator search index
+	uv run --group assistant python -m assistant index
+
+assistant-eval:  ## score indicator search against the test questions
+	uv run --group assistant python -m assistant eval-search
+
 test:  ## unit tests
-	uv run pytest -q
+	uv run --group assistant pytest -q
 
 lint:  ## lint Python code
 	uv run ruff check .
