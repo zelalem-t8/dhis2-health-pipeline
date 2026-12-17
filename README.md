@@ -6,6 +6,8 @@ It runs against the **public DHIS2 demo database** (Sierra Leone), so everything
 
 **Live dashboard:** [84-8-143-189.sslip.io/superset/dashboard/dhis2-health](https://84-8-143-189.sslip.io/superset/dashboard/dhis2-health/). No login needed, refreshed nightly. It runs on a free 1 GB server, so the first load after a quiet period can take up to 30 seconds.
 
+**Ask the data in plain language:** [84-8-143-189.sslip.io/ask](https://84-8-143-189.sslip.io/ask/). An AI assistant that answers from the warehouse, shows its numbers and sources, and says "I don't know" when the data isn't there.
+
 ![Overview tab](docs/dashboard-overview.png)
 
 ## What it covers
@@ -84,6 +86,34 @@ DHIS2 returns at most 500 outliers per request. The ETL asks district by distric
 
 ![Data quality tab](docs/dashboard-quality.png)
 
+## Ask your health data (AI assistant)
+
+A chat page where program managers ask questions such as *"Which district had the worst Penta 1-3 dropout in the last 12 months?"* and get a short answer with the numbers, the period, the source and, for comparisons, a chart.
+
+```
+question ──► LLM (Gemini or Groq) ──► find_indicator ──► hybrid search over the 76 indicator definitions
+                 │                 ──► get_values      ──► marts.fct_indicator_monthly   (read-only role)
+                 │                 ──► compare_periods ──► marts.fct_indicator_12m
+                 ▼
+          answer from tool results only, with a "Source:" line
+```
+
+- **The model never writes SQL.** It chooses one of three tools; each runs a fixed, parameterised query as the read-only database role and returns its source with the data.
+- **Answers come only from tool results.** The model is told to say "I don't know" when the data is missing, to offer the nearest period the data covers, and never to average or estimate figures. Limits are enforced in code: at most two indicator searches and six tool rounds per question.
+- **Indicator search** combines local embeddings ([BGE small](https://huggingface.co/BAAI/bge-small-en-v1.5), no API key) with PostgreSQL full-text search, merged by reciprocal rank fusion. A glossary spells out DHIS2 abbreviations (TT, IPT, LLITN, Penta, PHU, PMTCT) that a general-purpose model doesn't know.
+- **Any OpenAI-compatible provider:** `LLM_PROVIDER=gemini` (default, `gemini-3.5-flash-lite`) or `groq` (`openai/gpt-oss-120b`).
+- **Public-demo safeguards:** 5 questions per visitor per minute and 150 per day in total.
+
+### Accuracy
+
+[16 test questions](assistant/eval/answer_cases.yml) with known answers: national and district values, two-district comparisons, a specific month, up or down, highest/lowest/worst (including an indicator where lower is better), a chiefdom ranking, a rate per 100,000, a paraphrase, a period with no data, and three questions the data cannot answer. The expected answers are SQL run at grading time, so the test stays valid after the nightly refresh; grading checks numbers, place names and refusals without an LLM judge.
+
+| Model | Correct | Typical time |
+|---|---|---|
+| Gemini `gemini-3.5-flash-lite` | **16 of 16** | 2-8 s |
+
+Every tool call behind each answer is saved in [assistant/eval/results](assistant/eval/results). Two caveats: the questions were written by the author, and the test found a real error that was then fixed (the model averaged monthly percentages for a 12-month figure instead of using DHIS2's 12-month aggregate). Indicator search alone scores hit@5 100% and hit@1 72% on [25 more questions](assistant/eval/search_cases.yml).
+
 ## Run it
 
 Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), PostgreSQL 14+ on localhost, Docker (for Superset).
@@ -95,15 +125,20 @@ make db                       # create database and roles (PostgreSQL superuser,
 make pipeline                 # migrate, extract from DHIS2, dbt build with tests
 make superset                 # Superset on http://localhost:8089
 make dashboard                # create the connection, datasets, charts, filters and dashboard
+
+# the assistant: set GEMINI_API_KEY or GROQ_API_KEY in .env first
+make assistant-index          # build the indicator search index
+make assistant-web            # chat page on http://localhost:8090
+make ask Q="Which district had the lowest BCG coverage in the last 12 months?"
 ```
 
-Other targets: `make test` (unit tests), `make lint`, `make freshness` (dbt source freshness), `make help`.
+Other targets: `make test` (unit tests), `make lint`, `make assistant-eval` (search accuracy), `uv run --group assistant python -m assistant eval-answers` (answer accuracy, uses the LLM), `make freshness` (dbt source freshness), `make help`.
 
 The dashboard is defined in code ([superset/bootstrap_dashboard.py](superset/bootstrap_dashboard.py)). Re-running it updates every chart in place and removes charts that are no longer defined.
 
 ## Deploy
 
-The same server stack ([deploy/server](deploy/server)) runs on any Ubuntu server: PostgreSQL, Superset with a public read-only dashboard over HTTPS (Caddy, Let's Encrypt), and the nightly pipeline as a systemd timer.
+The same server stack ([deploy/server](deploy/server)) runs on any Ubuntu server: PostgreSQL, Superset with a public read-only dashboard over HTTPS (Caddy, Let's Encrypt), the assistant at `/ask/`, and the nightly pipeline as a systemd timer that also refreshes the assistant's search index. The Oracle deploy script copies the LLM keys from your local `.env` to a root-only file on the server over SSH; they never go through git.
 
 | Target | Cost | How |
 |---|---|---|
@@ -124,6 +159,7 @@ etl/                         extract, load, migrate, run audit (python -m etl)
 sql/migrations/              raw and meta schema DDL
 dbt/                         staging, intermediate and marts models, seeds, tests, thresholds
 superset/                    Docker setup, dashboard-as-code, public read-only role
+assistant/                   AI assistant: search, tools, LLM loop, chat page, test sets (python -m assistant)
 deploy/server/               server stack shared by every deployment target
 deploy/oracle/               Oracle Cloud Always Free deploy script and guide
 deploy/aws/                  Terraform and deploy script for AWS
