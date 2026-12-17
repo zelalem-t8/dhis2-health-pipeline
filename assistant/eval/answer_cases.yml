@@ -1,0 +1,113 @@
+# Answer test set: 15 questions with known answers, graded without an LLM.
+#
+# Expected answers are SQL run at grading time, so the set stays valid after the
+# nightly refresh changes the numbers. Grading kinds:
+#   values      every number the SQL returns must appear in the answer (rounding allowed)
+#   first_area  the area the SQL returns must be the first area the answer names
+#   direction   the answer must say up/down as the SQL says, and give both numbers
+#   refusal     the answer must say the data isn't there (and must not invent a value)
+# `indicator` lists the acceptable indicator ids; it is reported, not graded.
+
+- id: national-value
+  question: What was national ANC 3 coverage over the last 12 months?
+  indicator: [sB79w2hiLp8]
+  kind: values
+  sql: SELECT current_value FROM marts.fct_indicator_12m WHERE indicator_id = 'sB79w2hiLp8' AND level = 1
+
+- id: district-value
+  question: What was measles vaccination coverage in Kenema over the last 12 months?
+  indicator: [FbKK4ofIv5R]
+  kind: values
+  sql: >-
+    SELECT current_value FROM marts.fct_indicator_12m
+    WHERE indicator_id = 'FbKK4ofIv5R' AND org_unit_name = 'Kenema'
+
+- id: two-districts
+  question: Compare ANC 1 coverage in Bo and Kenema over the last 12 months.
+  indicator: [Uvn6LCg7dVU]
+  kind: values
+  sql: >-
+    SELECT current_value FROM marts.fct_indicator_12m
+    WHERE indicator_id = 'Uvn6LCg7dVU' AND org_unit_name IN ('Bo', 'Kenema')
+
+- id: latest-month
+  question: What share of people slept under a bed net nationally in September 2026?
+  indicator: [nkjlWUMIdHh]
+  kind: values
+  sql: >-
+    SELECT value FROM marts.fct_indicator_monthly
+    WHERE indicator_id = 'nkjlWUMIdHh' AND level = 1 AND month = '2026-09-01'
+
+- id: same-month-last-year
+  question: In Kambia, was ANC 3 coverage in November 2026 higher or lower than in November 2025?
+  indicator: [sB79w2hiLp8]
+  kind: direction
+  sql: >-
+    SELECT CASE WHEN value > value_last_year THEN 'up' ELSE 'down' END, value, value_last_year
+    FROM marts.fct_indicator_monthly
+    WHERE indicator_id = 'sB79w2hiLp8' AND org_unit_name = 'Kambia' AND month = '2026-11-01'
+
+- id: national-change
+  question: Did national Penta 3 coverage go up or down compared with the previous 12 months?
+  indicator: [tUIlpyeeX9N]
+  kind: direction
+  sql: >-
+    SELECT CASE WHEN current_value > previous_value THEN 'up' ELSE 'down' END, current_value, previous_value
+    FROM marts.fct_indicator_12m WHERE indicator_id = 'tUIlpyeeX9N' AND level = 1
+
+- id: worst-lower-is-better
+  question: Which district had the worst Penta 1-3 dropout rate in the last 12 months?
+  indicator: [EdN7qlmI5FS]
+  kind: first_area
+  sql: >-
+    SELECT org_unit_name FROM marts.fct_indicator_12m
+    WHERE indicator_id = 'EdN7qlmI5FS' AND level = 2 ORDER BY current_value DESC NULLS LAST LIMIT 1
+
+- id: highest-district
+  question: Which district had the highest measles vaccination coverage in the last 12 months?
+  indicator: [FbKK4ofIv5R]
+  kind: first_area
+  sql: >-
+    SELECT org_unit_name FROM marts.fct_indicator_12m
+    WHERE indicator_id = 'FbKK4ofIv5R' AND level = 2 ORDER BY current_value DESC NULLS LAST LIMIT 1
+
+- id: lowest-district
+  question: Which district had the lowest BCG coverage in the last 12 months?
+  indicator: [FnYCr2EAzWS]
+  kind: first_area
+  sql: >-
+    SELECT org_unit_name FROM marts.fct_indicator_12m
+    WHERE indicator_id = 'FnYCr2EAzWS' AND level = 2 ORDER BY current_value ASC NULLS LAST LIMIT 1
+
+- id: chiefdom
+  question: Which chiefdom in Bo district had the highest ANC 3 coverage in the last 12 months?
+  indicator: [sB79w2hiLp8]
+  kind: first_area
+  sql: >-
+    SELECT org_unit_name FROM marts.fct_indicator_12m
+    WHERE indicator_id = 'sB79w2hiLp8' AND level = 3 AND district_name = 'Bo'
+    ORDER BY current_value DESC NULLS LAST LIMIT 1
+
+- id: rate-per-100k
+  question: What was the national maternal death rate over the last 12 months?
+  indicator: [tcs5YGnjiKo]
+  kind: values
+  sql: SELECT current_value FROM marts.fct_indicator_12m WHERE indicator_id = 'tcs5YGnjiKo' AND level = 1
+
+- id: paraphrase
+  question: How common was severe malnutrition in children across the country in the last 12 months?
+  indicator: [vhzPbO1eEyr]
+  kind: values
+  sql: SELECT current_value FROM marts.fct_indicator_12m WHERE indicator_id = 'vhzPbO1eEyr' AND level = 1
+
+- id: refuse-missing-indicator
+  question: How many hospital beds does Kenema have?
+  kind: refusal
+
+- id: refuse-other-disease
+  question: What is the COVID-19 vaccination rate in Bo?
+  kind: refusal
+
+- id: refuse-other-country
+  question: What is ANC 3 coverage in Addis Ababa?
+  kind: refusal

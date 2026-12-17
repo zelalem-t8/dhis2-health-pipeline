@@ -42,7 +42,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
             "name": "get_values",
             "description": (
                 "Monthly values of one indicator for up to 6 areas (country, districts or chiefdoms), "
-                "with the same month a year earlier. Use for trends and for 'what is X in place Y'."
+                "with the same month a year earlier. Use for month-by-month trends and for a specific month. "
+                "For a figure over the last 12 months use compare_periods instead: never average these "
+                "monthly values yourself."
             ),
             "parameters": {
                 "type": "object",
@@ -64,9 +66,11 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "function": {
             "name": "compare_periods",
             "description": (
-                "The last 12 months against the previous 12 for one indicator, at national level, for every "
-                "district, or for the chiefdoms of one district. Returns values, change, national value and rank. "
-                "Use for rankings, 'which districts', 'best/worst', 'improved/dropped'."
+                "Official 12-month values (computed by DHIS2) for the last 12 months and the previous 12, for "
+                "one indicator: national, every district, or the chiefdoms of one district. Use for any "
+                "'over the last 12 months' or 'this year' figure, for rankings (highest, lowest, best, worst) "
+                "and for 'did it go up or down'. To get one district's 12-month value, use level 'district' "
+                "and read that district's row."
             ),
             "parameters": {
                 "type": "object",
@@ -202,17 +206,20 @@ class Tools:
         with self.conn.cursor(row_factory=dict_row) as cur:
             rows = _rows(cur.execute(
                 f"SELECT org_unit_name AS area, current_value AS last_12_months, previous_value AS previous_12_months, "
-                f"change, change_pct, national_value, rank_in_level FROM marts.fct_indicator_12m WHERE {where} "
-                f"ORDER BY rank_in_level NULLS LAST, org_unit_name", params))
+                f"change_pct FROM marts.fct_indicator_12m WHERE {where} "
+                f"ORDER BY current_value DESC NULLS LAST, org_unit_name", params))
+            national = cur.execute(
+                "SELECT current_value FROM marts.fct_indicator_12m WHERE indicator_id = %s AND level = 1",
+                (indicator_id,)).fetchone()
         windows = self._windows()
         return {
             "indicator": indicator["indicator_name"], "unit": indicator["unit"],
             "higher_is_better": indicator["higher_is_better"],
             "last_12_months": windows.get("current_12m"), "previous_12_months": windows.get("previous_12m"),
+            "national_last_12_months": _plain(national["current_value"]) if national else None,
             "rows": rows,
-            "note": ("rank_in_level 1 is the HIGHEST value among all areas at this level nationwide, not "
-                     "necessarily the best: use higher_is_better to decide best and worst. Values are 12-month "
-                     "aggregates computed by DHIS2, not averages of months."),
+            "note": ("Rows are sorted from the HIGHEST value to the lowest, which is not necessarily best to worst: "
+                     "use higher_is_better (null means unknown: then say highest/lowest, not best/worst)."),
             "source": (f"marts.fct_indicator_12m, indicator {indicator_id}, level {level} "
                        "(DHIS2 analytics API, 12 months)"),
         }

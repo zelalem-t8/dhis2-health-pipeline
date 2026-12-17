@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 DBT := set -a && source .env && set +a && cd dbt && uv run --project .. dbt
 
-.PHONY: help setup db migrate extract transform freshness test pipeline superset dashboard lint check assistant-index assistant-eval ask
+.PHONY: help setup db migrate extract transform freshness test pipeline superset dashboard lint check assistant-index assistant-eval ask assistant-web
 
 help:  ## show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -37,6 +37,9 @@ assistant-index:  ## build or refresh the assistant's indicator search index
 
 assistant-eval:  ## score indicator search against the test questions
 	uv run --group assistant python -m assistant eval-search
+
+assistant-web:  ## run the chat page on http://localhost:8090
+	uv run --group assistant uvicorn assistant.web:app --host 127.0.0.1 --port 8090
 
 ask:  ## answer a question, e.g. make ask Q="Which districts dropped in ANC 3 coverage?"
 	uv run --group assistant python -m assistant ask "$(Q)"

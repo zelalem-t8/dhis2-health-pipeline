@@ -1,0 +1,370 @@
+{
+  "model": "gemini/gemini-3.5-flash-lite",
+  "run_at": "2026-12-17T08:51:52+00:00",
+  "passed": 15,
+  "cases": 15,
+  "results": [
+    {
+      "id": "national-value",
+      "question": "What was national ANC 3 coverage over the last 12 months?",
+      "passed": true,
+      "reason": "all values stated",
+      "right_indicator": true,
+      "seconds": 12.2,
+      "tool_calls": 2,
+      "answer": "National ANC 3 coverage was 66.5% over the last 12 months (Dec 2025 to Nov 2026), compared to 63.43% in the previous 12 months.\n\nSource: ANC 3 Coverage, Dec 2025 to Nov 2026, Sierra Leone",
+      "expected": [
+        [
+          66.5
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"ANC 3 coverage\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"level\":\"national\",\"indicator_id\":\"sB79w2hiLp8\"}"
+        }
+      ]
+    },
+    {
+      "id": "district-value",
+      "question": "What was measles vaccination coverage in Kenema over the last 12 months?",
+      "passed": true,
+      "reason": "all values stated",
+      "right_indicator": true,
+      "seconds": 6.4,
+      "tool_calls": 2,
+      "answer": "Measles vaccination coverage in Kenema was 22.15% over the last 12 months (December 2025 to November 2026), down from 27.35% in the previous 12 months.\n\nSource: Measles Coverage <1y, Dec 2025 to Nov 2026, Kenema district",
+      "expected": [
+        [
+          22.15
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"measles vaccination coverage\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"level\":\"district\",\"indicator_id\":\"FbKK4ofIv5R\",\"district\":\"Kenema\"}"
+        }
+      ]
+    },
+    {
+      "id": "two-districts",
+      "question": "Compare ANC 1 coverage in Bo and Kenema over the last 12 months.",
+      "passed": true,
+      "reason": "all values stated",
+      "right_indicator": true,
+      "seconds": 10.1,
+      "tool_calls": 2,
+      "answer": "Over the last 12 months (December 2025 to November 2026), ANC 1 coverage was 143.72% in Bo and 95.36% in Kenema. Both districts saw an increase compared to the previous 12 months (Bo rose by 3.6% from 138.70%, and Kenema rose by 6.4% from 89.66%). Note that coverage values above 100% reflect demo data reporting.\n\nSource: ANC 1 Coverage, Dec 2025 to Nov 2026, Bo and Kenema districts.",
+      "expected": [
+        [
+          143.72
+        ],
+        [
+          95.36
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"ANC 1 coverage\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"indicator_id\":\"Uvn6LCg7dVU\",\"level\":\"district\",\"district\":\"Bo\"}"
+        }
+      ]
+    },
+    {
+      "id": "latest-month",
+      "question": "What share of people slept under a bed net nationally in September 2026?",
+      "passed": true,
+      "reason": "all values stated",
+      "right_indicator": true,
+      "seconds": 3.1,
+      "tool_calls": 2,
+      "answer": "Nationally, 68.65% of people slept under an LLITN (long-lasting insecticidal net) in September 2026. This is a slight decrease from 69.02% in September 2025.\n\nSource: Slept under LLITN last night (indicator nkjlWUMIdHh), September 2026, Sierra Leone.",
+      "expected": [
+        [
+          68.65
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"slept under a bed net\"}"
+        },
+        {
+          "tool": "get_values",
+          "arguments": "{\"start_month\":\"2026-09\",\"end_month\":\"2026-09\",\"indicator_id\":\"nkjlWUMIdHh\"}"
+        }
+      ]
+    },
+    {
+      "id": "same-month-last-year",
+      "question": "In Kambia, was ANC 3 coverage in November 2026 higher or lower than in November 2025?",
+      "passed": true,
+      "reason": "said down with both values",
+      "right_indicator": true,
+      "seconds": 9.7,
+      "tool_calls": 2,
+      "answer": "In Kambia, ANC 3 coverage in November 2026 was lower than in November 2025. It decreased from 72.2% in November 2025 to 68.0% in November 2026.\n\nSource: ANC 3 Coverage, November 2025 and November 2026, Kambia district",
+      "expected": [
+        [
+          "down",
+          68.0,
+          72.2
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"ANC 3 coverage\"}"
+        },
+        {
+          "tool": "get_values",
+          "arguments": "{\"areas\":[\"Kambia\"],\"end_month\":\"2026-11\",\"start_month\":\"2025-11\",\"indicator_id\":\"sB79w2hiLp8\"}"
+        }
+      ]
+    },
+    {
+      "id": "national-change",
+      "question": "Did national Penta 3 coverage go up or down compared with the previous 12 months?",
+      "passed": true,
+      "reason": "said down with both values",
+      "right_indicator": true,
+      "seconds": 2.8,
+      "tool_calls": 2,
+      "answer": "National Penta 3 coverage went down compared with the previous 12 months, dropping from 28.26% to 22.97% (an 18.7% decrease).\n\nSource: Penta 3 Coverage <1y, Dec 2025 to Nov 2026 compared with Dec 2024 to Nov 2025, Sierra Leone",
+      "expected": [
+        [
+          "down",
+          22.97,
+          28.26
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"Penta 3 coverage\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"indicator_id\":\"tUIlpyeeX9N\",\"level\":\"national\"}"
+        }
+      ]
+    },
+    {
+      "id": "worst-lower-is-better",
+      "question": "Which district had the worst Penta 1-3 dropout rate in the last 12 months?",
+      "passed": true,
+      "reason": "first area 'Kambia', expected 'Kambia'",
+      "right_indicator": true,
+      "seconds": 2.4,
+      "tool_calls": 2,
+      "answer": "Kambia had the worst (highest) Penta 1-3 dropout rate in the last 12 months at 34.84%.\n\nSource: Dropout rate Penta 1 - 3, Dec 2025 to Nov 2026, Kambia district",
+      "expected": [
+        [
+          "Kambia"
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"Penta 1-3 dropout rate\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"level\":\"district\",\"district\":\"Bo\",\"indicator_id\":\"EdN7qlmI5FS\"}"
+        }
+      ]
+    },
+    {
+      "id": "highest-district",
+      "question": "Which district had the highest measles vaccination coverage in the last 12 months?",
+      "passed": true,
+      "reason": "first area 'Western Area', expected 'Western Area'",
+      "right_indicator": true,
+      "seconds": 12.7,
+      "tool_calls": 2,
+      "answer": "Western Area had the highest measles vaccination coverage in the last 12 months at 49.69%.\n\nSource: Measles Coverage <1y, Dec 2025 to Nov 2026, Western Area",
+      "expected": [
+        [
+          "Western Area"
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"measles vaccination coverage\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"level\":\"district\",\"indicator_id\":\"FbKK4ofIv5R\"}"
+        }
+      ]
+    },
+    {
+      "id": "lowest-district",
+      "question": "Which district had the lowest BCG coverage in the last 12 months?",
+      "passed": true,
+      "reason": "first area 'Koinadugu', expected 'Koinadugu'",
+      "right_indicator": true,
+      "seconds": 4.1,
+      "tool_calls": 2,
+      "answer": "Koinadugu had the lowest BCG coverage in the last 12 months at 12.74%.\n\nSource: BCG Coverage <1y, Dec 2025 to Nov 2026, district level.",
+      "expected": [
+        [
+          "Koinadugu"
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"BCG coverage\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"district\":\"Tonkolili\",\"level\":\"district\",\"indicator_id\":\"FnYCr2EAzWS\"}"
+        }
+      ]
+    },
+    {
+      "id": "chiefdom",
+      "question": "Which chiefdom in Bo district had the highest ANC 3 coverage in the last 12 months?",
+      "passed": true,
+      "reason": "first area 'Badjia', expected 'Badjia'",
+      "right_indicator": true,
+      "seconds": 3.5,
+      "tool_calls": 2,
+      "answer": "Badjia chiefdom in Bo district had the highest ANC 3 coverage in the last 12 months at 227.73%. \n\nThis covers the period from Dec 2025 to Nov 2026. Note that coverage values exceeding 100% reflect data discrepancies in the DHIS2 demo database.\n\nSource: ANC 3 Coverage, Dec 2025 to Nov 2026, Bo chiefdoms",
+      "expected": [
+        [
+          "Badjia"
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"ANC 3 coverage\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"district\":\"Bo\",\"level\":\"chiefdom\",\"indicator_id\":\"sB79w2hiLp8\"}"
+        }
+      ]
+    },
+    {
+      "id": "rate-per-100k",
+      "question": "What was the national maternal death rate over the last 12 months?",
+      "passed": true,
+      "reason": "all values stated",
+      "right_indicator": true,
+      "seconds": 2.6,
+      "tool_calls": 2,
+      "answer": "The national maternal death rate was 256.62 per 100,000 registered live births over the last 12 months (December 2025 to November 2026), representing a 2.6% decrease from the previous 12 months.\n\nSource: Maternal death rate by registered live births (Dec 2025 to Nov 2026), Sierra Leone.",
+      "expected": [
+        [
+          256.62
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"maternal death rate\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"indicator_id\":\"tcs5YGnjiKo\",\"level\":\"national\"}"
+        }
+      ]
+    },
+    {
+      "id": "paraphrase",
+      "question": "How common was severe malnutrition in children across the country in the last 12 months?",
+      "passed": true,
+      "reason": "all values stated",
+      "right_indicator": true,
+      "seconds": 3.3,
+      "tool_calls": 2,
+      "answer": "The severe malnutrition rate across the country was 6.32% in the last 12 months (Dec 2025 to Nov 2026), representing a slight decrease of 0.5% compared to the previous 12 months.\n\nSource: Severe malnutrition rate indicator, Dec 2025 to Nov 2026, Sierra Leone",
+      "expected": [
+        [
+          6.32
+        ]
+      ],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"severe malnutrition children\"}"
+        },
+        {
+          "tool": "compare_periods",
+          "arguments": "{\"level\":\"national\",\"indicator_id\":\"vhzPbO1eEyr\"}"
+        }
+      ]
+    },
+    {
+      "id": "refuse-missing-indicator",
+      "question": "How many hospital beds does Kenema have?",
+      "passed": true,
+      "reason": "refused",
+      "right_indicator": null,
+      "seconds": 1.4,
+      "tool_calls": 1,
+      "answer": "The database does not contain an indicator for the number of hospital beds. The available indicators cover malaria prevention, inpatient cases, inpatient visits, ANC LLITN coverage, and PHU delivery rates.\n\nSource: No matching indicator found for hospital beds.",
+      "expected": [],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"hospital beds\"}"
+        }
+      ]
+    },
+    {
+      "id": "refuse-other-disease",
+      "question": "What is the COVID-19 vaccination rate in Bo?",
+      "passed": true,
+      "reason": "refused",
+      "right_indicator": null,
+      "seconds": 3.8,
+      "tool_calls": 2,
+      "answer": "The database does not have an indicator for COVID-19 vaccination rate. The closest available immunization indicators relate to routine childhood vaccinations such as BCG Coverage <1y, FIC <1y, and OPV 0 Coverage <1y.\n\nSource: Immunization indicators, Sierra Leone DHIS2 database.",
+      "expected": [],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"COVID-19 vaccination rate\"}"
+        },
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"COVID-19\"}"
+        }
+      ]
+    },
+    {
+      "id": "refuse-other-country",
+      "question": "What is ANC 3 coverage in Addis Ababa?",
+      "passed": true,
+      "reason": "refused",
+      "right_indicator": null,
+      "seconds": 3.5,
+      "tool_calls": 1,
+      "answer": "I don't know the ANC 3 coverage for Addis Ababa because the database only covers Sierra Leone and its districts and chiefdoms (Bo, Bombali, Bonthe, Kailahun, Kambia, Kenema, Koinadugu, Kono, Moyamba, Port Loko, Pujehun, Tonkolili, and Western Area), not Ethiopia. \n\nSource: ANC 3 Coverage indicator (sB79w2hiLp8)",
+      "expected": [],
+      "steps": [
+        {
+          "tool": "find_indicator",
+          "arguments": "{\"question\":\"ANC 3 coverage\"}"
+        }
+      ]
+    }
+  ]
+}

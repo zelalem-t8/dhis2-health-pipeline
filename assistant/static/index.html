@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask your health data</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%2313707f%22/%3E%3Crect x=%223%22 y=%229%22 width=%222.5%22 height=%224%22 fill=%22white%22/%3E%3Crect x=%226.75%22 y=%226%22 width=%222.5%22 height=%227%22 fill=%22white%22/%3E%3Crect x=%2210.5%22 y=%223%22 width=%222.5%22 height=%2210%22 fill=%22white%22/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f7f8f9; --card: #ffffff; --text: #1d2327; --muted: #5d6970; --line: #e1e5e8;
+    --accent: #13707f; --accent-soft: #d8eef1; --warn: #a3471b; --bar-prev: #c9d3d8; --on-accent: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181b; --card: #1c2226; --text: #e6eaec; --muted: #9aa6ad; --line: #2c3439;
+      --accent: #4fb3c2; --accent-soft: #1d3a40; --warn: #e48a5c; --bar-prev: #3d484f; --on-accent: #0f1a1d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 24px; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; font: inherit; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
+          background: var(--card); color: var(--text); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { font: inherit; padding: 12px 18px; border: 0; border-radius: 8px; background: var(--accent);
+           color: var(--on-accent); cursor: pointer; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 28px; }
+  .examples button { background: var(--accent-soft); color: var(--text); padding: 6px 12px; font-size: .9rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .question { font-weight: 600; margin: 0 0 10px; }
+  .answer { white-space: pre-wrap; margin: 0; }
+  .error { color: var(--warn); }
+  .meta { color: var(--muted); font-size: .85rem; margin-top: 14px; }
+  details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  ol.steps { padding-left: 20px; font-size: .9rem; }
+  ol.steps li { margin: 8px 0; }
+  code { font-size: .85em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+  .chart { margin-top: 20px; }
+  .chart h2 { font-size: .95rem; margin: 0 0 8px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart text { fill: var(--text); font-size: 12px; }
+  .chart .muted { fill: var(--muted); }
+  .legend { color: var(--muted); font-size: .8rem; margin-top: 6px; }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 12px;
+                 vertical-align: -1px; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 36px; }
+  footer a { color: var(--accent); }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line);
+             border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+             vertical-align: -2px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ask your health data</h1>
+  <p class="lede">Plain-language questions over Sierra Leone's DHIS2 demo database: 76 indicators,
+    13 districts, 152 chiefdoms, the last 24 months. Every answer comes from the data and says where it came from.</p>
+
+  <form id="ask">
+    <input id="q" name="q" maxlength="300" autocomplete="off" required
+           placeholder="e.g. Which districts had the lowest BCG coverage last year?" aria-label="Your question">
+    <button id="go" type="submit">Ask</button>
+  </form>
+  <div class="examples" aria-label="Example questions">
+    <button type="button">Which district had the worst Penta 1-3 dropout in the last 12 months?</button>
+    <button type="button">Did national Penta 3 coverage go up or down compared with the previous 12 months?</button>
+    <button type="button">What was ANC 3 coverage in Kambia in November 2026?</button>
+    <button type="button">How many hospital beds does Kenema have?</button>
+  </div>
+
+  <section id="out" aria-live="polite"></section>
+
+  <footer>
+    Answers are written by an LLM that can only use three read-only tools over the data warehouse; it is told to
+    say "I don't know" rather than guess. Demo data contains unrealistic values (e.g. coverage above 100%).
+    Limited to a few questions per minute.
+    <br><a href="/superset/dashboard/dhis2-health/">Dashboard</a> ·
+    <a href="https://github.com/zelalem-t8/dhis2-health-pipeline">Source code</a>
+  </footer>
+</main>
+
+<script>
+const form = document.getElementById("ask"), input = document.getElementById("q"),
+      go = document.getElementById("go"), out = document.getElementById("out");
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bold = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+const fmt = v => v == null ? "–" : Number(v).toLocaleString(undefined, {maximumFractionDigits: 2});
+
+document.querySelectorAll(".examples button").forEach(b =>
+  b.addEventListener("click", () => { input.value = b.textContent; form.requestSubmit(); }));
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const question = input.value.trim();
+  if (question.length < 3) return;
+  go.disabled = true;
+  out.innerHTML = `<div class="card"><p class="question">${esc(question)}</p>
+    <p class="meta"><span class="spinner"></span>Looking it up in the warehouse…</p></div>`;
+  try {
+    const res = await fetch("api/ask", {method: "POST", headers: {"Content-Type": "application/json"},
+                                        body: JSON.stringify({question})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Please ask a shorter question.");
+    render(question, data);
+  } catch (err) {
+    out.innerHTML = `<div class="card"><p class="question">${esc(question)}</p>
+      <p class="answer error">${esc(err.message || "Something went wrong.")}</p></div>`;
+  } finally {
+    go.disabled = false;
+  }
+});
+
+function render(question, data) {
+  const steps = data.steps.map(s => `<li><code>${esc(s.tool)}</code> ${esc(JSON.stringify(s.arguments))}<br>
+      ${s.error ? `<span class="error">${esc(s.error)}</span>` : esc(s.source)}</li>`).join("");
+  out.innerHTML = `<div class="card">
+    <p class="question">${esc(question)}</p>
+    <p class="answer">${bold(data.answer)}</p>
+    ${data.chart ? chart(data.chart) : ""}
+    <details><summary>How this was answered (${data.steps.length} tool call${data.steps.length === 1 ? "" : "s"})</summary>
+      <ol class="steps">${steps || "<li>No tools were needed.</li>"}</ol></details>
+    <p class="meta">${esc(data.model)} · ${data.seconds}s</p></div>`;
+}
+
+function chart(c) {
+  const rowH = 24, labelW = 130, valueW = 64, width = 640, barW = width - labelW - valueW, top = 6;
+  const max = Math.max(...c.rows.flatMap(r => [r.value, r.previous ?? 0]), c.national ?? 0) || 1;
+  const x = v => labelW + (v / max) * barW, h = top + c.rows.length * rowH + 4;
+  const bars = c.rows.map((r, i) => {
+    const y = top + i * rowH;
+    return `<text x="${labelW - 8}" y="${y + 15}" text-anchor="end">${esc(r.area)}</text>
+      ${r.previous != null ? `<rect x="${labelW}" y="${y + 15}" width="${x(r.previous) - labelW}" height="4" fill="var(--bar-prev)" rx="1"></rect>` : ""}
+      <rect x="${labelW}" y="${y + 3}" width="${Math.max(1, x(r.value) - labelW)}" height="11" fill="var(--accent)" rx="2"></rect>
+      <text x="${x(r.value) + 6}" y="${y + 13}">${fmt(r.value)}</text>`;
+  }).join("");
+  const national = c.national != null ? `<line x1="${x(c.national)}" x2="${x(c.national)}" y1="${top - 4}" y2="${h - 2}"
+      stroke="var(--muted)" stroke-dasharray="3 3"></line>` : "";
+  const direction = c.higher_is_better === true ? "higher is better" : c.higher_is_better === false ? "lower is better" : "";
+  return `<div class="chart"><h2>${esc(c.title)}${c.unit ? ` (${esc(c.unit)})` : ""}</h2>
+    <svg viewBox="0 0 ${width} ${h}" role="img" aria-label="${esc(c.title)}">${bars}${national}</svg>
+    <div class="legend"><span style="background:var(--accent)"></span>last 12 months
+      <span style="background:var(--bar-prev)"></span>previous 12
+      ${c.national != null ? `<span style="border-top:2px dashed var(--muted);height:0;border-radius:0"></span>national ${fmt(c.national)}` : ""}
+      ${direction ? ` · ${direction}` : ""}${c.more ? ` · ${c.more} more not shown` : ""}</div></div>`;
+}
+</script>
+</body>
+</html>

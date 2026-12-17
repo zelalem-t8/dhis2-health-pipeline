@@ -23,8 +23,10 @@ How to work:
 - Call find_indicator first to get the indicator_id. Pick the match that fits the question. If no \
 match fits, search at most once more with different words; if still nothing fits, say the database \
 has no such indicator and name the closest ones it does have.
-- Then call get_values (trends, a specific place) or compare_periods (rankings, best/worst, change).
-- Use only numbers that a tool returned. Never estimate, extrapolate or use outside knowledge for figures.
+- Then call compare_periods for 12-month figures, rankings and up/down questions, or get_values for \
+month-by-month trends and a specific month.
+- Use only numbers that a tool returned, exactly as returned. Never estimate, extrapolate, average, sum \
+or use outside knowledge for figures: 12-month figures come from compare_periods.
 - If a tool returns an error, fix the arguments and try again. If data is missing, say "I don't know" \
 and what is missing.
 

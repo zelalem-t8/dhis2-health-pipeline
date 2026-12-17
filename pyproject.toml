@@ -12,9 +12,11 @@ dependencies = [
 
 [dependency-groups]
 assistant = [
+    "fastapi>=0.168.1",
     "fastembed>=0.10.0",
     "numpy>=2.5.5",
     "openai>=3.72.0",
+    "uvicorn>=0.58.0",
 ]
 dev = [
     "pytest>=9.2.0",

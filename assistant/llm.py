@@ -38,4 +38,5 @@ def load_config(provider: str | None = None) -> LLMConfig:
 def make_client(config: LLMConfig):
     from openai import OpenAI  # imported lazily: only answering questions needs it
 
-    return OpenAI(base_url=config.base_url, api_key=config.api_key, timeout=90, max_retries=2)
+    # Free tiers return 429s under load; the SDK backs off and retries.
+    return OpenAI(base_url=config.base_url, api_key=config.api_key, timeout=90, max_retries=5)
