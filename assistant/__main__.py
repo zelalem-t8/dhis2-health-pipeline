@@ -17,6 +17,10 @@ def main(argv: list[str] | None = None) -> int:
     search_p = sub.add_parser("search", help="find the indicators that match a question")
     search_p.add_argument("question")
     search_p.add_argument("-k", type=int, default=5)
+    ask_p = sub.add_parser("ask", help="answer a question with an LLM over the warehouse")
+    ask_p.add_argument("question")
+    ask_p.add_argument("--provider", choices=["gemini", "groq"], help="override LLM_PROVIDER")
+    ask_p.add_argument("--trace", action="store_true", help="print every tool result in full")
     eval_p = sub.add_parser("eval-search", help="score search against the test set")
     eval_p.add_argument("-v", "--verbose", action="store_true", help="show every case, not only misses")
     args = parser.parse_args(argv)
@@ -36,6 +40,24 @@ def main(argv: list[str] | None = None) -> int:
 
     with psycopg.connect(conninfo("reader")) as conn:
         search = IndicatorSearch(conn, embedder)
+        if args.command == "ask":
+            import json
+
+            from assistant.agent import ask
+            from assistant.llm import load_config, make_client
+            from assistant.tools import Tools
+
+            config = load_config(args.provider)
+            answer = ask(make_client(config), config, Tools(conn, search), args.question)
+            print(answer.text)
+            print(f"\n[{answer.model}] {len(answer.steps)} tool call(s):")
+            for step in answer.steps:
+                result = step["result"]
+                print(f"  - {step['tool']}({step['arguments']})")
+                print(f"      -> {result.get('error') or result.get('source')}")
+                if args.trace:
+                    print("        " + json.dumps(result, default=str)[:2000])
+            return 0 if answer.complete else 1
         if args.command == "search":
             for m in search.find(args.question, k=args.k):
                 ranks = f"meaning #{m.vector_rank or '-'}, words #{m.text_rank or '-'}"
