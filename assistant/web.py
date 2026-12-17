@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 
+import openai
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -123,14 +124,18 @@ def api_ask(body: Question, request: Request) -> dict:
 
     config = load_config()
     started = time.monotonic()
-    with psycopg.connect(conninfo("reader")) as conn:
+    with psycopg.connect(conninfo("reader"), autocommit=True) as conn:
         tools = Tools(conn, IndicatorSearch(conn, embedder))
         try:
             answer = ask(make_client(config), config, tools, body.question.strip())
-        except Exception as e:  # provider down or out of quota: say so plainly
-            log.exception("ask failed")
+        except openai.APIError as e:  # provider down or out of quota: say so plainly
+            log.exception("LLM provider error")
             raise HTTPException(status_code=503, detail="The language model is unavailable right now. "
                                                         "Please try again in a minute.") from e
+        except Exception as e:
+            log.exception("ask failed")
+            raise HTTPException(status_code=500, detail="Something went wrong answering this question. "
+                                                        "Please try rephrasing it.") from e
     log.info("answered in %.1fs with %d tool calls: %s", time.monotonic() - started, len(answer.steps),
              json.dumps(body.question))
     return {

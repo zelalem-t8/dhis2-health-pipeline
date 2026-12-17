@@ -8,6 +8,7 @@ so the answer can cite it.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -54,8 +55,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
                         "type": "array", "items": {"type": "string"},
                         "description": "Area names, e.g. ['Sierra Leone', 'Bo']. Defaults to the country.",
                     },
-                    "start_month": {"type": "string", "description": "First month, YYYY-MM. Optional."},
-                    "end_month": {"type": "string", "description": "Last month, YYYY-MM. Optional."},
+                    "start_month": {"type": "string", "description": "First month, YYYY-MM (or YYYY). Optional."},
+                    "end_month": {"type": "string", "description": "Last month, YYYY-MM (or YYYY). Optional."},
                 },
                 "required": ["indicator_id"],
             },
@@ -90,6 +91,17 @@ class ToolError(Exception):
     """A problem the model can fix by calling again with different arguments."""
 
 
+def month_bound(value: str | None, end: bool = False) -> str:
+    """Accept YYYY, YYYY-MM or YYYY-MM-DD and return the first day of the month (Dec/Jan for a bare year)."""
+    if not value:
+        return "2999-12-01" if end else "1900-01-01"
+    m = re.fullmatch(r"\s*(\d{4})(?:-(\d{1,2}))?(?:-\d{1,2})?\s*", value)
+    if not m or not 1 <= int(m.group(2) or 1) <= 12:
+        raise ToolError(f"Month '{value}' is not valid. Use YYYY-MM, e.g. 2025-06.")
+    month = int(m.group(2)) if m.group(2) else (12 if end else 1)
+    return f"{m.group(1)}-{month:02d}-01"
+
+
 def _plain(value: Any) -> Any:
     if isinstance(value, Decimal):
         return float(value)
@@ -120,6 +132,8 @@ class Tools:
             return {"error": f"Invalid arguments for {name}: {e}"}
         except ToolError as e:
             return {"error": str(e)}
+        except psycopg.Error as e:  # never let a query problem end the conversation
+            return {"error": f"The query failed ({type(e).__name__}). Try different arguments."}
 
     # -- helpers -------------------------------------------------------------
 
@@ -177,8 +191,7 @@ class Tools:
         if len(areas) > MAX_AREAS:
             raise ToolError(f"At most {MAX_AREAS} areas per call; use compare_periods for rankings.")
         resolved = self._resolve_areas(areas)
-        start = f"{start_month}-01" if start_month else "1900-01-01"
-        end = f"{end_month}-01" if end_month else "2999-12-01"
+        start, end = month_bound(start_month), month_bound(end_month, end=True)
         with self.conn.cursor(row_factory=dict_row) as cur:
             rows = _rows(cur.execute(
                 "SELECT org_unit_name AS area, month, value, value_last_year FROM marts.fct_indicator_monthly "

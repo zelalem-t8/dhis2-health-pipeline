@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from assistant.search import IndicatorSearch
 
-    with psycopg.connect(conninfo("reader")) as conn:
+    with psycopg.connect(conninfo("reader"), autocommit=True) as conn:
         search = IndicatorSearch(conn, embedder)
         if args.command == "ask":
             import json

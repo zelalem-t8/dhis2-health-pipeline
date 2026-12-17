@@ -78,3 +78,17 @@ def test_searches_are_capped_and_answer_is_forced(monkeypatch):
     assert answer.steps[agent.MAX_SEARCHES]["result"] == agent.SEARCH_LIMIT
     assert client.requests[-1]["tool_choice"] == "none"
     assert answer.text == "Not in the database." and not answer.complete
+
+
+def test_month_bounds_accept_common_formats_and_reject_others():
+    import pytest
+
+    from assistant.tools import ToolError, month_bound
+
+    assert month_bound("2025-06") == "2025-06-01"
+    assert month_bound("2024-01-01") == "2024-01-01"  # what the model sent in the bug report
+    assert month_bound("2024") == "2024-01-01" and month_bound("2024", end=True) == "2024-12-01"
+    assert month_bound(None, end=True) == "2999-12-01"
+    for bad in ("June 2025", "2025-13", "25-06"):
+        with pytest.raises(ToolError):
+            month_bound(bad)
