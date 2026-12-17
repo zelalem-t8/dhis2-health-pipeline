@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 from functools import cached_property
+from pathlib import Path
 from typing import Protocol
 
 import numpy as np
@@ -28,7 +30,9 @@ class FastEmbedder:
     def _model(self):
         from fastembed import TextEmbedding  # imported lazily: only the assistant needs it
 
-        return TextEmbedding(self.model_name)
+        # fastembed caches the model in /tmp by default, which a reboot empties; keep it in the home directory.
+        cache = os.getenv("ASSISTANT_CACHE_DIR") or str(Path.home() / ".cache" / "fastembed")
+        return TextEmbedding(self.model_name, cache_dir=cache)
 
     def embed_documents(self, texts: list[str]) -> np.ndarray:
         return np.array(list(self._model.passage_embed(texts)), dtype=np.float32)

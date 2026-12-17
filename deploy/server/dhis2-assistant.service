@@ -1,0 +1,15 @@
+[Unit]
+Description=Ask your health data: chat page and API on 127.0.0.1:8090 (proxied by Caddy at /ask/)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+User=dhis2
+WorkingDirectory=/opt/dhis2/app
+Environment=HOME=/var/lib/dhis2
+ExecStart=/usr/local/bin/uv run --frozen --group assistant uvicorn assistant.web:app --host 127.0.0.1 --port 8090 --no-access-log
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -219,7 +219,8 @@ class Tools:
         with self.conn.cursor(row_factory=dict_row) as cur:
             rows = _rows(cur.execute(
                 f"SELECT org_unit_name AS area, current_value AS last_12_months, previous_value AS previous_12_months, "
-                f"change_pct FROM marts.fct_indicator_12m WHERE {where} "
+                f"change AS change_in_points, change_pct AS relative_change_pct FROM marts.fct_indicator_12m "
+                f"WHERE {where} "
                 f"ORDER BY current_value DESC NULLS LAST, org_unit_name", params))
             national = cur.execute(
                 "SELECT current_value FROM marts.fct_indicator_12m WHERE indicator_id = %s AND level = 1",
@@ -232,7 +233,10 @@ class Tools:
             "national_last_12_months": _plain(national["current_value"]) if national else None,
             "rows": rows,
             "note": ("Rows are sorted from the HIGHEST value to the lowest, which is not necessarily best to worst: "
-                     "use higher_is_better (null means unknown: then say highest/lowest, not best/worst)."),
+                     "use higher_is_better (null means unknown: then say highest/lowest, not best/worst). "
+                     "change_in_points is the difference in the indicator's own unit (percentage points for %); "
+                     "relative_change_pct is the change relative to the previous value. Never call a relative "
+                     "change 'points', and say 'relative' when you use it."),
             "source": (f"marts.fct_indicator_12m, indicator {indicator_id}, level {level} "
                        "(DHIS2 analytics API, 12 months)"),
         }

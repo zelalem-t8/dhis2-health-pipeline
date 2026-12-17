@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     ask_p.add_argument("question")
     ask_p.add_argument("--provider", choices=["gemini", "groq"], help="override LLM_PROVIDER")
     ask_p.add_argument("--trace", action="store_true", help="print every tool result in full")
-    answers_p = sub.add_parser("eval-answers", help="ask the 15 test questions and grade the answers")
+    answers_p = sub.add_parser("eval-answers", help="ask the test questions and grade the answers")
     answers_p.add_argument("--provider", choices=["gemini", "groq"], help="override LLM_PROVIDER")
     answers_p.add_argument("--pause", type=float, default=0.0, help="seconds between questions (rate limits)")
     answers_p.add_argument("--only", nargs="+", metavar="ID", help="run only these case ids")

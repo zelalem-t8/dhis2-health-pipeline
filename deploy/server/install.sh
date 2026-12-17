@@ -52,6 +52,8 @@ write_env() {
   fi
   {
     cat "$tmp"
+    # LLM keys for the assistant, delivered by the deploy script (never in git or the release tarball)
+    if [[ -f /etc/dhis2-health/llm.env ]]; then cat /etc/dhis2-health/llm.env; fi
     echo "PGHOST=localhost"
     echo "PGADMIN_USER=postgres"
     echo "PGADMIN_PASSWORD=$(grep '^PG_SUPERUSER_PASSWORD=' "$tmp" | cut -d= -f2-)"
@@ -86,7 +88,10 @@ log "creating database and roles"
 ./scripts/bootstrap_db.sh
 
 log "installing Python dependencies and running the pipeline"
-sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && uv sync --frozen && make pipeline'
+sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && uv sync --frozen --group assistant && make pipeline'
+
+log "building the assistant's search index"
+sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && make assistant-index'
 
 wait_for "Superset" curl -fsS http://127.0.0.1:8089/health
 
@@ -100,4 +105,15 @@ install -m 644 deploy/server/dhis2-pipeline.timer /etc/systemd/system/dhis2-pipe
 systemctl daemon-reload
 systemctl enable --now dhis2-pipeline.timer
 
-log "done: https://$SITE_ADDRESS/superset/dashboard/dhis2-health/"
+if grep -qE '^(GEMINI|GROQ)_API_KEY=.+' .env; then
+  log "starting the assistant at /ask/"
+  install -m 644 deploy/server/dhis2-assistant.service /etc/systemd/system/dhis2-assistant.service
+  systemctl daemon-reload
+  systemctl enable dhis2-assistant.service
+  systemctl restart dhis2-assistant.service
+  wait_for "the assistant" curl -fsS http://127.0.0.1:8090/health
+else
+  log "no GEMINI_API_KEY or GROQ_API_KEY: the assistant is not started"
+fi
+
+log "done: https://$SITE_ADDRESS/superset/dashboard/dhis2-health/ and https://$SITE_ADDRESS/ask/"

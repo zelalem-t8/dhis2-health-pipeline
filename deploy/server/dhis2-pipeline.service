@@ -1,5 +1,5 @@
 [Unit]
-Description=DHIS2 health pipeline: extract, load, dbt build
+Description=DHIS2 health pipeline: extract, load, dbt build, refresh the assistant's search index
 After=docker.service network-online.target
 Wants=network-online.target
 
@@ -9,4 +9,5 @@ User=dhis2
 WorkingDirectory=/opt/dhis2/app
 Environment=HOME=/var/lib/dhis2
 ExecStart=/usr/bin/make pipeline
+ExecStart=/usr/bin/make assistant-index
 TimeoutStartSec=3600

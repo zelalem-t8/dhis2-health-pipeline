@@ -1,4 +1,4 @@
-# Answer test set: 15 questions with known answers, graded without an LLM.
+# Answer test set: 16 questions with known answers, graded without an LLM.
 #
 # Expected answers are SQL run at grading time, so the set stays valid after the
 # nightly refresh changes the numbers. Grading kinds:
@@ -99,6 +99,13 @@
   indicator: [vhzPbO1eEyr]
   kind: values
   sql: SELECT current_value FROM marts.fct_indicator_12m WHERE indicator_id = 'vhzPbO1eEyr' AND level = 1
+
+- id: period-without-data
+  question: What was national ANC 4 coverage in 2024?
+  indicator: [AUqdhY4mpvp]
+  kind: values
+  # No 2024 data exists; the nearest period it covers is the 12 months Dec 2024 to Nov 2025.
+  sql: SELECT previous_value FROM marts.fct_indicator_12m WHERE indicator_id = 'AUqdhY4mpvp' AND level = 1
 
 - id: refuse-missing-indicator
   question: How many hospital beds does Kenema have?

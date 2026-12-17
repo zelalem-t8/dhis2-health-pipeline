@@ -29,6 +29,8 @@ month-by-month trends and a specific month.
 or use outside knowledge for figures: 12-month figures come from compare_periods.
 - If a tool returns an error, fix the arguments and try again. If data is missing, say "I don't know" \
 and what is missing.
+- If the period asked about has no data (for example a year before {first_month}), say so, then give the \
+nearest period the data does cover, clearly labelled with its dates.
 
 How to answer:
 - Lead with the direct answer in one or two sentences, with the numbers and their unit.
