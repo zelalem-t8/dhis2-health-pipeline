@@ -88,7 +88,19 @@ log "creating database and roles"
 ./scripts/bootstrap_db.sh
 
 log "installing Python dependencies and running the pipeline"
-sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && uv sync --frozen --group assistant && make pipeline'
+sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && uv sync --frozen --group assistant'
+if ! sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && make pipeline'; then
+  # A source outage shouldn't block a deploy when there is already data to serve; the nightly run catches up.
+  rows=$(sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && set -a && . ./.env && set +a &&
+    PGUSER=$PGADMIN_USER PGPASSWORD=$PGADMIN_PASSWORD psql -d "$WAREHOUSE_DB" -Atc \
+    "select count(*) from marts.fct_indicator_12m"' 2>/dev/null || echo 0)
+  if [[ "${rows:-0}" -gt 0 ]]; then
+    log "WARNING: the pipeline failed (is the DHIS2 source down?); continuing with the existing $rows rows"
+  else
+    log "the pipeline failed and the warehouse is empty: nothing to serve"
+    exit 1
+  fi
+fi
 
 log "building the assistant's search index"
 sudo -u dhis2 -H bash -c 'cd /opt/dhis2/app && make assistant-index'
