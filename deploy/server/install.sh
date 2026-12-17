@@ -81,6 +81,9 @@ write_env
 
 log "starting PostgreSQL, Superset and Caddy"
 docker compose -f deploy/server/compose.yml --env-file .env up -d --build
+# Bind mounts resolve the /opt/dhis2/app symlink when a container starts, so running containers
+# keep reading files from the previous release. Restart the two that mount release files.
+docker restart dhis2-caddy dhis2-mch-superset >/dev/null
 
 wait_for "PostgreSQL" docker exec dhis2-postgres pg_isready -h 127.0.0.1 -U postgres
 

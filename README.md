@@ -90,6 +90,8 @@ DHIS2 returns at most 500 outliers per request. The ETL asks district by distric
 
 A chat page where program managers ask questions such as *"Which district had the worst Penta 1-3 dropout in the last 12 months?"* and get a short answer with the numbers, the period, the source and, for comparisons, a chart.
 
+![Assistant answering a district comparison](docs/assistant-chat.png)
+
 ```
 question ──► LLM (Gemini or Groq) ──► find_indicator ──► hybrid search over the 76 indicator definitions
                  │                 ──► get_values      ──► marts.fct_indicator_monthly   (read-only role)
